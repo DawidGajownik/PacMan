@@ -1,83 +1,57 @@
 import pygame
 from mazegenerator import MazeGenerator
 
+from .correct import Correct
+from .event_handler import EventHandler
+from .pacman import PacMan
+from .painter import Painter
+from .maze import Maze
+from .display import Display
+from .settings import Settings
+
+
 def main() -> None:
     pygame.init()
-    display_info = pygame.display.Info()
-    screen_width = display_info.current_w
-    screen_height = display_info.current_h
-    screen = pygame.display.set_mode(
-        size=(screen_width, screen_height),
-        flags=pygame.FULLSCREEN | pygame.SCALED
-    )
-    surface = pygame.Surface(
-        size=(screen_width, screen_height),
-        flags=pygame.SRCALPHA,
-        depth=32
-    )
-
-
-    generator = MazeGenerator()
-    running = True
+    display = Display()
+    settings = Settings()
+    generator = MazeGenerator(size=(17, 35))
     generator.generate(42)
+    maze = Maze(generator.maze)
+    painter = Painter(display.surface, maze)
+    painter.render()
 
-    maze = generator.maze
-    maze_height = len(maze)
-    maze_width = len(maze[0])
-    scale = screen_width//maze_width
-    scale2 = screen_height//maze_height
-    scale = scale if scale < scale2 else scale2
-    wall_size = scale//20
-    block_size = scale - wall_size*2
-    color_background = bytes((0x00, 0x00, 0x00, 0x00))
-    color_wall = bytes((0x99, 0x99, 0x99, 0xFF))
-    color_block = bytes((0xff, 0xff, 0xff, 0xFF))
+    #  coords = srodki kazdego pola w labiryncie
+    #  czyli pozycja startowa do coords[0][0]
 
-    def get_half_empty_space():
-        return color_background * ((screen_width - maze_width * scale)//2)
+    #  przesuniecie o 1 piksel w prawo to +4 do aktualnej pozycji
+    #  przesuniecie o 1 piksel w dół to +display.surface.get_pitch()
 
-    def get_one_block():
-        return color_wall*wall_size+color_block*block_size+color_wall*wall_size
+    #  pacman.__in_the_middle_of_square()
+    #  mowi czy pacman jest idealnie na srodku pola
 
-    def get_line():
-        return color_wall*(maze_width * scale)
+    #  robiac logike tych potworkow mozesz skopiowac
+    #  sobie cala klase pacman, mozemy zrobic z tego
+    #  klase abstrakcyjna i potem pacman i
+    #  potworki moga po niej dziedziczyc,
 
-    def get_full_line_wall():
-        return get_half_empty_space() + get_line() + get_half_empty_space()
+    coords = Correct.get_corners(painter.params, maze)
 
-    def get_full_line_between():
-        return get_half_empty_space() + get_one_block() * maze_width + get_half_empty_space()
+    pacman = PacMan(display.surface.get_pitch(), coords, maze, speed=1)
+    pygame.joystick.init()
 
-    def get_single_row():
-        return get_full_line_wall()*wall_size + get_full_line_between()*block_size + get_full_line_wall()*wall_size
-
-    def up_down(raw):
-        map_size = len(get_single_row() * maze_height)
-        empty_space = len(raw) - map_size
-        bytes_size = empty_space//8
-        return color_background*bytes_size
-
-    def render_map(raw):
-        return up_down(raw) + get_single_row() * maze_height + up_down(raw)
-
-    while running:
-        for event in pygame.event.get():
-            if event.type == pygame.QUIT or (
-                    event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE
-            ):
-                running = False
-
-        buffer = surface.get_buffer()
-
-        raw = memoryview(buffer)
-        raw[:] = render_map(raw)
-
-        raw.release()
-        del buffer
-        screen.blit(
-            source=surface,
-            dest=(0,0)
+    print("Joystick count:", pygame.joystick.get_count())
+    if pygame.joystick.get_count() > 0:
+        joystick = pygame.joystick.Joystick(0)
+        joystick.init()
+        print("Joystick:", joystick.get_name())
+        print("Axes:", joystick.get_numaxes())
+    while settings.running:
+        EventHandler.handle(pacman, settings)
+        pacman.update(settings)
+        dirty_rects = painter.paint(
+            pacman_mouth=pacman.mouth,
+            angle=pacman.angle,
+            place=pacman.position
         )
-
-        pygame.display.flip()
+        display.present(dirty_rects)
     pygame.quit()

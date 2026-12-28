@@ -1,0 +1,120 @@
+from typing import List, Tuple
+
+from .direction import Direction
+from .maze import Maze
+from .settings import Settings
+
+
+class PacMan:
+    def __init__(
+        self,
+        pitch: int,
+        coords: List[List[int]],
+        maze: Maze,
+        speed: int = 1
+    ):
+        self.__mouth_angle = 0.0
+        self.__mouth_dir = 1.0
+        self.__angle = 0.0
+        self.__coords = coords
+        self.__position = coords[0][0]
+        self.__left_row_coords = [row[0] for row in self.__coords]
+        self.__right_row_coords = [row[-1] for row in self.__coords]
+        self.__pitch = pitch
+        self.__speed = speed
+        self.__current_move = Direction.RIGHT
+        self.__next_move = Direction.RIGHT
+        self.__maze = maze
+
+    def __move_mouth(self) -> None:
+        self.__mouth_angle += self.__mouth_dir
+        if self.__mouth_angle >= 60.0:
+            self.__mouth_angle = 60.0
+            self.__mouth_dir = -5.0
+        elif self.__mouth_angle <= 0.0:
+            self.__mouth_angle = 0.0
+            self.__mouth_dir = 5.0
+
+    @property
+    def mouth(self) -> float:
+        return self.__mouth_angle
+
+    @property
+    def angle(self) -> float:
+        return self.__angle
+
+    @property
+    def position(self) -> int:
+        return self.__position
+
+    def update(self, settings: Settings) -> None:
+        if self.__in_the_middle_of_square():
+            self.__current_move = self.__next_move
+        self.__move_mouth()
+        self.__queue_the_move(settings)
+        if self.__can_go():
+            self.__move()
+
+    def __queue_the_move(self, settings: Settings) -> None:
+        self.__next_move = settings.dir
+
+    def __move(self) -> None:
+        if self.__current_move == Direction.RIGHT:
+            self.__move_right()
+        if self.__current_move == Direction.LEFT:
+            self.__move_left()
+        if self.__current_move == Direction.UP:
+            self.__move_up()
+        if self.__current_move == Direction.DOWN:
+            self.__move_down()
+
+    def __move_right(self) -> None:
+        if not self.__maze_end():
+            self.__position += 4 * self.__speed
+
+    def __move_left(self) -> None:
+        if not self.__maze_end():
+            self.__position -= 4 * self.__speed
+
+    def __move_up(self) -> None:
+        if not self.__maze_end():
+            self.__position -= self.__pitch * self.__speed
+
+    def __move_down(self) -> None:
+        if not self.__maze_end():
+            self.__position += self.__pitch * self.__speed
+
+    def __can_go(self) -> bool:
+        if self.__in_the_middle_of_square():
+            y, x = self.__find_maze_block()
+            return not self.__maze.can_go(self.__current_move, x, y)
+        return True
+
+    def __find_maze_block(self) -> Tuple[int, int]:
+        for y, row in enumerate(self.__coords):
+            for x, element in enumerate(row):
+                if self.__position == element:
+                    return y, x
+        return -1, -1
+
+    def __maze_end(self) -> bool:
+        if self.__current_move == Direction.DOWN:
+            return self.__position in self.__coords[-1]
+        if self.__current_move == Direction.UP:
+            return self.__position in self.__coords[0]
+        if self.__current_move == Direction.LEFT:
+            return any(
+                self.__position == element
+                for element in self.__left_row_coords
+            )
+        if self.__current_move == Direction.RIGHT:
+            return any(
+                self.__position == element
+                for element in self.__right_row_coords
+            )
+
+    def __in_the_middle_of_square(self) -> bool:
+        return any(self.__position in coord for coord in self.__coords)
+
+    def set_angle(self, angle: int) -> None:
+        self.__angle = angle
