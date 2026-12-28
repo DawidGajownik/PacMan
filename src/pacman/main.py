@@ -34,6 +34,16 @@ def main() -> None:
     #  klase abstrakcyjna i potem pacman i
     #  potworki moga po niej dziedziczyc,
 
+    #  jak sobie skopiujesz .apk z folderu /bin
+    #  na telefon to mozesz instalowac i normalnie
+    #  dziala, jak bedziesz chcial kompilowac
+    #  to ja uzywam narzedzia buildozer
+
+    #  na telefonie dziala to na akcelerometry,
+    #  czyli obracasz telefonem i sie rusza
+    #  ale jak swipe'niesz to wylaczaja
+    #  sie akcelerometry i grasz dotykiem
+
     coords = Correct.get_corners(painter.params, maze)
 
     pacman = PacMan(display.surface.get_pitch(), coords, maze, speed=1)
