@@ -1,3 +1,5 @@
+from typing import List
+
 from .drawing_parameters import DrawingParameters
 from .maze import Maze
 
@@ -23,18 +25,16 @@ class Correct:
         )
 
     @classmethod
-    def get_corners(cls, params: DrawingParameters, maze: Maze) -> list[
-        list[int]
-    ]:
-
-        return [
-            [
-                (
-                        cls.__get_block_center(params, x, y) - 1
-                )
-                for x in range(maze.width)
-            ]
-            for y in range(maze.height)
+    def get_corners(
+            cls,
+            params: DrawingParameters,
+            maze: Maze
+    ) -> List[List[int]]:
+        """Returning center point of each maze block."""
+        return [[(
+                cls.__get_block_center(params, x, y) - 1
+                ) for x in range(maze.width)
+        ]for y in range(maze.height)
         ]
 
     @classmethod

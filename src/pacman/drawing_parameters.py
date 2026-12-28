@@ -5,12 +5,14 @@ from .maze import Maze
 
 
 class DrawingParameters:
+    """Drawing parameters class."""
     def __init__(
         self,
         surface: Surface,
         maze: Maze,
         wall_thickness_factor: int = 20
     ):
+        """Init"""
         self.__surface: Surface = surface
         self.__maze = maze
         self.__scale: int = 0
@@ -28,6 +30,7 @@ class DrawingParameters:
 
     @property
     def offset(self) -> SimpleNamespace:
+        """Returns vertical and horizontal offsets."""
         return SimpleNamespace(
             horizontal=self.__off_h,
             vertical=self.__off_w
@@ -54,32 +57,40 @@ class DrawingParameters:
 
     @property
     def surface_width(self) -> int:
+        """Return surface width."""
         return self.__surface_width
 
     @property
     def scale(self) -> int:
+        """Return scale factor."""
         return self.__scale
 
     @property
     def wall_thickness(self) -> int:
+        """Return wall thickness."""
         return self.__wall_thickness
 
     @property
     def block_size(self) -> int:
+        """Return block size."""
         return self.__block_size
 
     @property
     def image_width_bytes(self) -> int:
+        """Return image width in bytes."""
         return self.__image_width_bytes
 
     @property
     def scale_bytes(self) -> int:
+        """Return scale in bytes."""
         return self.__scale_bytes
 
     @property
     def wall_bytes(self) -> int:
+        """Return wall thickness in bytes."""
         return self.__wall_bytes
 
     @property
     def pitch(self) -> int:
+        """Return pitch."""
         return self.__pitch

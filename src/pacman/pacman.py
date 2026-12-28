@@ -6,6 +6,7 @@ from .settings import Settings
 
 
 class PacMan:
+    """Pacman object class."""
     def __init__(
         self,
         pitch: int,
@@ -13,6 +14,7 @@ class PacMan:
         maze: Maze,
         speed: int = 1
     ):
+        """Init"""
         self.__mouth_angle = 0.0
         self.__mouth_dir = 1.0
         self.__angle = 0.0
@@ -27,6 +29,7 @@ class PacMan:
         self.__maze = maze
 
     def __move_mouth(self) -> None:
+        """Moving mouth method"""
         self.__mouth_angle += self.__mouth_dir
         if self.__mouth_angle >= 60.0:
             self.__mouth_angle = 60.0
@@ -37,14 +40,17 @@ class PacMan:
 
     @property
     def mouth(self) -> float:
+        """Returns actual mouth openness angle."""
         return self.__mouth_angle
 
     @property
     def angle(self) -> float:
+        """Returns pacman rotation."""
         return self.__angle
 
     @property
     def position(self) -> int:
+        """Returns pacman position."""
         return self.__position
 
     def update(self, settings: Settings) -> None:

@@ -12,6 +12,7 @@ class Maze:
         self.width: int = len(self.content[0])
 
     def can_go(self, dir: Direction, x: int, y: int) -> bool:
+        """Is the wall closed or not."""
         if dir == Direction.RIGHT:
             return self.right(x, y)
         elif dir == Direction.LEFT:

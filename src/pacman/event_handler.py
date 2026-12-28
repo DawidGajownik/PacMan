@@ -7,6 +7,7 @@ from .settings import Settings
 
 
 def key_escape(e: pygame.event.Event) -> bool:
+    """Returns true if escape was clicked."""
     return (
             e.type == pygame.KEYDOWN
             and e.key == pygame.K_ESCAPE
@@ -14,6 +15,7 @@ def key_escape(e: pygame.event.Event) -> bool:
 
 
 def cross_clicked(e: pygame.event.Event) -> bool:
+    """Returns true if cross was clicked."""
     return e.type == pygame.QUIT
 
 
@@ -22,6 +24,7 @@ def handle_motion_detectors(
     settings: Settings,
     pacman: PacMan
 ) -> None:
+    """Handle steering by accelerometers."""
     if e.type != pygame.JOYAXISMOTION:
         return
     angle = 0
@@ -45,6 +48,7 @@ def handle_swipe(
     settings: Settings,
     pacman: PacMan
 ) -> None:
+    """Handling steering by swiping on touchscreen."""
     if e.type == pygame.FINGERDOWN:
         settings.x = e.x
         settings.y = e.y
@@ -76,6 +80,7 @@ def handle_arrows(
     settings: Settings,
     pacman: PacMan
 ) -> None:
+    """Handling steering by arrows."""
     if e.type == pygame.KEYDOWN and e.key == pygame.K_UP:
         settings.dir = Direction.UP
         pacman.set_angle(270)

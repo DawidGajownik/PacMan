@@ -11,6 +11,7 @@ from .settings import Settings
 
 
 def main() -> None:
+    """Main function"""
     pygame.init()
     display = Display()
     settings = Settings()
