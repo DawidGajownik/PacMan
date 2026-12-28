@@ -38,6 +38,8 @@ def main() -> None:
     #  na telefon to mozesz instalowac i normalnie
     #  dziala, jak bedziesz chcial kompilowac
     #  to ja uzywam narzedzia buildozer
+    #  make r - kompiluje i instaluje na telefonie jak masz debugowanie usb
+    #  make log - widzisz logi z telefonu jak sie cos pierdoli
 
     #  na telefonie dziala to na akcelerometry,
     #  czyli obracasz telefonem i sie rusza
