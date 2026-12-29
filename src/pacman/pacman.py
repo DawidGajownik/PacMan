@@ -54,17 +54,31 @@ class PacMan:
         return self.__position
 
     def update(self, settings: Settings) -> None:
-        if self.__in_the_middle_of_square():
-            self.__current_move = self.__next_move
+        """Updates Pacman's state."""
+        if self.__can_change():
+            self.__change()
         self.__move_mouth()
         self.__queue_the_move(settings)
         if self.__can_go():
             self.__move()
 
+    def __change(self) -> None:
+        """Changing moving direction to the next in the queue."""
+        self.__current_move = self.__next_move
+
+    def __opposite(self) -> bool:
+        """
+        Checks if the next queued move is in opposite direction.
+        If so, moves immediately.
+        """
+        return abs(self.__current_move.value) == abs(self.__next_move.value)
+
     def __queue_the_move(self, settings: Settings) -> None:
+        """Queues the next movement direction."""
         self.__next_move = settings.dir
 
     def __move(self) -> None:
+        """Moves Pacman in the current direction."""
         if self.__current_move == Direction.RIGHT:
             self.__move_right()
         if self.__current_move == Direction.LEFT:
@@ -75,28 +89,43 @@ class PacMan:
             self.__move_down()
 
     def __move_right(self) -> None:
+        """Moves Pacman to the right."""
         if not self.__maze_end():
             self.__position += 4 * self.__speed
 
     def __move_left(self) -> None:
+        """Moves Pacman to the left."""
         if not self.__maze_end():
             self.__position -= 4 * self.__speed
 
     def __move_up(self) -> None:
+        """Moves Pacman upwards."""
         if not self.__maze_end():
             self.__position -= self.__pitch * self.__speed
 
     def __move_down(self) -> None:
+        """Moves Pacman downwards."""
         if not self.__maze_end():
             self.__position += self.__pitch * self.__speed
 
+    def __can_change(self) -> bool:
+        """Checks whether Pacman can change direction."""
+        if self.__opposite():
+            return True
+        if self.__in_the_middle_of_square():
+            y, x = self.__find_maze_block()
+            return not self.__maze.can_go(self.__next_move, x, y)
+        return False
+
     def __can_go(self) -> bool:
+        """Checks whether Pacman can move in the current direction."""
         if self.__in_the_middle_of_square():
             y, x = self.__find_maze_block()
             return not self.__maze.can_go(self.__current_move, x, y)
         return True
 
     def __find_maze_block(self) -> Tuple[int, int]:
+        """Finds the maze coordinates of Pacman's current position."""
         for y, row in enumerate(self.__coords):
             for x, element in enumerate(row):
                 if self.__position == element:
@@ -104,6 +133,7 @@ class PacMan:
         return -1, -1
 
     def __maze_end(self) -> bool:
+        """Checks whether Pacman has reached the maze boundary."""
         if self.__current_move == Direction.DOWN:
             return self.__position in self.__coords[-1]
         if self.__current_move == Direction.UP:
@@ -120,7 +150,9 @@ class PacMan:
             )
 
     def __in_the_middle_of_square(self) -> bool:
+        """Checks whether Pacman is aligned with a maze square."""
         return any(self.__position in coord for coord in self.__coords)
 
     def set_angle(self, angle: int) -> None:
+        """Sets Pacman's rotation angle."""
         self.__angle = angle

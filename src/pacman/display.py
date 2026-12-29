@@ -20,7 +20,7 @@ class Display:
 
     def present(self, dirty_rects: list[pygame.Rect] | None = None) -> None:
         """
-        Blits full frame once, then only changed
+        Blit full frame once, then only changed
         regions (mlx_put_image_to_window style).
         """
         if dirty_rects is None:

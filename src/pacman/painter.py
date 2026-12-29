@@ -234,29 +234,3 @@ class Painter:
             raw[beg:beg + len(payload)] = payload
 
         self.__prev_pacman_box = (center, self.__params.block_size // 2 + 1)
-
-    # def paint1(self, pacman_mouth, angle, x, y) -> None:
-    #     """Paints all on the surface"""
-    #     self.__buffer = self.__surface.get_buffer()
-    #     self.__raw = memoryview(self.__buffer)
-    #     self.__raw[:] = self.__images.black_map
-    #     self.__raw[:] = self.__images.pic_map
-    #     self.__generate_pacman1(x, y)
-    #     self.__raw.release()
-    #     del self.__buffer
-    #
-    # def __generate_pacman1(self, x, y) -> None:
-    #     """Renders a filled circle at Pac-Man's block center."""
-    #     #x, y = self.__pacman
-    #     center = self.__get_block_center(x, y) -1
-    #     pitch = self.__params.pitch
-    #     r = self.__params.block_size // 2
-    #     r2 = r * r
-    #     color = colors[5]
-    #     raw = self.__raw
-    #
-    #     for dy in range(-r, r + 1):
-    #         half_w = math.isqrt(r2 - dy * dy)
-    #         beg = center + dy * pitch - half_w * 4
-    #         count = 2 * half_w + 1
-    #         raw[beg:beg + count * 4] = color * count

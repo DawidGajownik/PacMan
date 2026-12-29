@@ -2,7 +2,9 @@ from pacman.direction import Direction
 
 
 class Settings:
+    """Settings class"""
     def __init__(self) -> None:
+        """Initialization"""
         self.running = True
         self.ay = 0.0
         self.ax = 0.0
@@ -13,6 +15,7 @@ class Settings:
         self.y = 0.0
 
     def set_direction_from_angle(self, angle: int) -> None:
+        """Sets direction from given angle"""
         if angle < 45 or angle > 315:
             self.dir = Direction.RIGHT
         if 45 < angle < 135:
