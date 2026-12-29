@@ -23,6 +23,9 @@ class Maze:
         elif dir == Direction.DOWN:
             return self.bottom(x, y)
 
+    def forty_two(self, x: int, y: int) -> bool:
+        return self.content[y][x] == 15
+
     def left(self, x: int, y: int) -> bool:
         """Checks whether the left wall is closed."""
         return bool(self.content[y][x] & 8)

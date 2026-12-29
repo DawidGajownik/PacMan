@@ -27,6 +27,8 @@ class PacMan:
         self.__current_move = Direction.RIGHT
         self.__next_move = Direction.RIGHT
         self.__maze = maze
+        self.__time_accumulator = 0.0
+        self.__fixed_dt = 1.0 / 60.0
 
     def __move_mouth(self) -> None:
         """Moving mouth method"""
@@ -53,7 +55,19 @@ class PacMan:
         """Returns pacman position."""
         return self.__position
 
-    def update(self, settings: Settings) -> None:
+    def set_angle(self, angle: int) -> None:
+        """Sets Pacman's rotation angle."""
+        self.__angle = angle
+
+    def update(self, settings: Settings, dt: float) -> None:
+        """Updates Pacman's state using fixed time steps."""
+        self.__time_accumulator += min(dt, 0.25)
+
+        while self.__time_accumulator >= self.__fixed_dt:
+            self.update_step(settings)
+            self.__time_accumulator -= self.__fixed_dt
+
+    def update_step(self, settings: Settings) -> None:
         """Updates Pacman's state."""
         if self.__can_change():
             self.__change()
@@ -152,7 +166,3 @@ class PacMan:
     def __in_the_middle_of_square(self) -> bool:
         """Checks whether Pacman is aligned with a maze square."""
         return any(self.__position in coord for coord in self.__coords)
-
-    def set_angle(self, angle: int) -> None:
-        """Sets Pacman's rotation angle."""
-        self.__angle = angle

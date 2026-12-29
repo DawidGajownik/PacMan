@@ -1,4 +1,5 @@
 import math
+import random
 
 import pygame
 from pygame import Surface, BufferProxy
@@ -12,8 +13,8 @@ color_background = bytearray((0x00, 0x00, 0x00, 0xFF))
 color_wall = bytearray((0x99, 0x99, 0x99, 0xFF))
 color_block = bytearray((0xff, 0xff, 0xff, 0xFF))
 colors = [
-    bytearray((0x3f, 0x23, 0xbc, 0xFF)),
-    bytearray((0x3d, 0x72, 0x8f, 0xFF)),
+    bytearray((0x1C, 0x28, 0x70, 0xFF)),
+    bytearray((0x20, 0x20, 0x20, 0xFF)),
     bytearray((0xd2, 0x80, 0x30, 0xFF)),
     bytearray((0x78, 0x9e, 0xcc, 0xFF)),
     bytearray((0x74, 0xc5, 0x39, 0xFF)),
@@ -71,6 +72,16 @@ class Painter:
         ) = None
         self.__bg_initialized = False
         self.__prev_center: int | None = None
+        self.__line = [bytearray().join(
+            self.randomize_color(colors[1])
+                for _ in range(self.params.scale)
+        ) for _ in range(200)]
+    def randomize_color(self, color: bytearray, variation: int = 15) -> bytearray:
+        """Randomly brightens or darkens a color."""
+        return bytearray(
+            max(0, min(255, channel + random.randint(-variation, variation)))
+                for channel in color[:3]
+        ) + bytearray([color[3]])
 
     @property
     def params(self) -> DrawingParameters:
@@ -136,13 +147,16 @@ class Painter:
 
     def __generate_block(self, x: int, y: int) -> None:
         """Renders single block."""
+        color = color_background
+        if self.__maze.forty_two(x, y):
+            color = color_block
         rows, size, top_corr, beg_corr, end_corr = (
             Correct.adjust(self.__params, self.__maze, x, y))
         for row in range(rows):
             const = Correct.block_start(self.__params, row) + top_corr
             beg = const + beg_corr + self.__params.scale_bytes * x
             end = const + end_corr + self.__params.scale_bytes * (x + 1)
-            self.__images.fill(beg, end, color_background * size)
+            self.__images.fill(beg, end, self.__line[(x + y + row)%200][0:size*4])
 
     def __build_pacman_spans(self, angle_key: float, mouth_key: float) -> list[
         tuple[int, bytes]
