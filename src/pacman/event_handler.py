@@ -59,6 +59,7 @@ def handle_swipe(
         if abs(dx) < threshold and abs(dy) < threshold:
             return
         settings.swipe = True
+        settings.accelerometer = False
         if abs(dx) > abs(dy):
             if dx > 0:
                 settings.dir = Direction.RIGHT
