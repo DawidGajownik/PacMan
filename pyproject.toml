@@ -8,10 +8,12 @@ authors = [
 ]
 requires-python = ">=3.15"
 dependencies = [
+    "certifi>=2026.11.20",
     "flake8>=7.5.0",
     "mazegenerator",
     "mypy>=2.5.0",
     "pygame-ce>=2.5.9",
+    "requests>=2.34.2",
 ]
 
 [project.scripts]

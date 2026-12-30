@@ -11,11 +11,20 @@ from .maze import Maze
 from .display import Display
 from .settings import Settings
 
+import certifi
+import requests
+
 
 def main() -> None:
     """Main function"""
     pygame.init()
     pygame.joystick.init()
+    requests.put(
+        "https://pacman-8b02a-default-rtdb.europe-west1.firebasedatabase.app/liczba.json",
+        json=42,
+        timeout=5,
+        verify=certifi.where(),
+    )
 
     #  musze printować te gówna chuj wie po co
     #  jak nie to akcelerometry nie beda dzialac xd
