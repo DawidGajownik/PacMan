@@ -23,6 +23,12 @@ class PacMan:
         self.__left_row_coords = [row[0] for row in self.__coords]
         self.__right_row_coords = [row[-1] for row in self.__coords]
         self.__pitch = pitch
+        self.__coords_x_y = [
+            [
+                (col // self.__pitch, (col % self.__pitch)//4)
+                for col in row
+            ] for row in self.__coords
+        ]
         self.__speed = speed
         self.__current_move = Direction.RIGHT
         self.__next_move = Direction.RIGHT
@@ -62,7 +68,6 @@ class PacMan:
     def update(self, settings: Settings, dt: float) -> None:
         """Updates Pacman's state using fixed time steps."""
         self.__time_accumulator += min(dt, 0.25)
-
         while self.__time_accumulator >= self.__fixed_dt:
             self.update_step(settings)
             self.__time_accumulator -= self.__fixed_dt

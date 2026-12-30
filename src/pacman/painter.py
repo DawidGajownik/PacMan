@@ -74,13 +74,19 @@ class Painter:
         self.__prev_center: int | None = None
         self.__line = [bytearray().join(
             self.randomize_color(colors[1])
-                for _ in range(self.params.scale)
+            for _ in range(self.params.scale)
         ) for _ in range(200)]
-    def randomize_color(self, color: bytearray, variation: int = 15) -> bytearray:
+
+    def randomize_color(
+        self,
+        color: bytearray,
+        variation: int = 5
+    ) -> bytearray:
         """Randomly brightens or darkens a color."""
+        q = random.randint(-variation, variation)
         return bytearray(
-            max(0, min(255, channel + random.randint(-variation, variation)))
-                for channel in color[:3]
+            max(0, min(255, channel + q))
+            for channel in color[:3]
         ) + bytearray([color[3]])
 
     @property
@@ -147,16 +153,17 @@ class Painter:
 
     def __generate_block(self, x: int, y: int) -> None:
         """Renders single block."""
-        color = color_background
-        if self.__maze.forty_two(x, y):
-            color = color_block
         rows, size, top_corr, beg_corr, end_corr = (
             Correct.adjust(self.__params, self.__maze, x, y))
         for row in range(rows):
             const = Correct.block_start(self.__params, row) + top_corr
             beg = const + beg_corr + self.__params.scale_bytes * x
             end = const + end_corr + self.__params.scale_bytes * (x + 1)
-            self.__images.fill(beg, end, self.__line[(x + y + row)%200][0:size*4])
+            self.__images.fill(
+                beg,
+                end,
+                self.__line[(x + y + row) % 200][0:size*4]
+            )
 
     def __build_pacman_spans(self, angle_key: float, mouth_key: float) -> list[
         tuple[int, bytes]

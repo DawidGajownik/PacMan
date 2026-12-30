@@ -1,5 +1,4 @@
 import time
-from typing import List
 
 import pygame
 from mazegenerator import MazeGenerator
@@ -18,7 +17,7 @@ def main() -> None:
     pygame.init()
     display = Display()
     settings = Settings()
-    generator = MazeGenerator(size=(24, 12))
+    generator = MazeGenerator(size=(24, 13))
     generator.generate(42)
     maze = Maze(generator.maze)
     painter = Painter(display.surface, maze)
@@ -50,16 +49,18 @@ def main() -> None:
     #  ale jak swipe'niesz to wylaczaja
     #  sie akcelerometry i grasz dotykiem
 
-    coords = Correct.get_corners(painter.params, maze)
+    #  painter.param.scale musi byc podzielne przez pacman.speed
 
+    coords = Correct.get_corners(painter.params, maze)
+    print(painter.params.scale)
     pacman = PacMan(
         display.surface.get_pitch(),
         coords,
         maze,
-        5)
+        40)
     pygame.joystick.init()
     previous_time = time.perf_counter()
-    framerates = [0 for _ in range(60)]
+    framerates = [0.0 for _ in range(60)]
     counter = 0
     print("Joystick count:", pygame.joystick.get_count())
     if pygame.joystick.get_count() > 0:
@@ -70,12 +71,12 @@ def main() -> None:
     while settings.running:
         current_time = time.perf_counter()
         dt = current_time - previous_time
-        if dt >= 1/60:
+        if dt >= 10000/600002:
             counter = (counter + 1) % 60
             EventHandler.handle(pacman, settings)
             previous_time = current_time
             framerates[counter] = 1/dt
-            print(sum(framerates)/len(framerates))
+            # print(sum(framerates)/len(framerates))
             pacman.update_step(settings)
             dirty_rects = painter.paint(
                 pacman_mouth=pacman.mouth,
