@@ -17,7 +17,7 @@ def main() -> None:
     pygame.init()
     display = Display()
     settings = Settings()
-    generator = MazeGenerator(size=(24, 13))
+    generator = MazeGenerator(size=(10, 21))
     generator.generate(42)
     maze = Maze(generator.maze)
     painter = Painter(display.surface, maze)
@@ -57,7 +57,7 @@ def main() -> None:
         display.surface.get_pitch(),
         coords,
         maze,
-        40)
+        4)
     pygame.joystick.init()
     previous_time = time.perf_counter()
     framerates = [0.0 for _ in range(60)]

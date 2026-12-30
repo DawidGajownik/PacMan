@@ -78,8 +78,15 @@ class PacMan:
             self.__change()
         self.__move_mouth()
         self.__queue_the_move(settings)
+        if abs(self.__current_move.value) == abs(settings.second_dir.value):
+            if settings.accelerometer:
+                self.__current_move = settings.second_dir
         if self.__can_go():
             self.__move()
+        elif settings.accelerometer:
+            self.__current_move = settings.second_dir
+            if self.__can_go():
+                self.__move()
 
     def __change(self) -> None:
         """Changing moving direction to the next in the queue."""
