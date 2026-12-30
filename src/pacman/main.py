@@ -15,9 +15,23 @@ from .settings import Settings
 def main() -> None:
     """Main function"""
     pygame.init()
+    pygame.joystick.init()
+
+    #  musze printować te gówna chuj wie po co
+    #  jak nie to akcelerometry nie beda dzialac xd
+    print("Joystick count:", pygame.joystick.get_count())
+    if pygame.joystick.get_count() > 0:
+        joystick = pygame.joystick.Joystick(0)
+        joystick.init()
+        print("Joystick:", joystick.get_name())
+        print("Axes:", joystick.get_numaxes())
+
     display = Display()
+    if display.height > display.width:
+        generator = MazeGenerator(size=(11, 24))
+    else:
+        generator = MazeGenerator(size=(20, 11))
     settings = Settings()
-    generator = MazeGenerator(size=(10, 21))
     generator.generate(42)
     maze = Maze(generator.maze)
     painter = Painter(display.surface, maze)
@@ -52,22 +66,15 @@ def main() -> None:
     #  painter.param.scale musi byc podzielne przez pacman.speed
 
     coords = Correct.get_corners(painter.params, maze)
-    print(painter.params.scale)
     pacman = PacMan(
         display.surface.get_pitch(),
         coords,
         maze,
         4)
-    pygame.joystick.init()
     previous_time = time.perf_counter()
     framerates = [0.0 for _ in range(60)]
     counter = 0
-    print("Joystick count:", pygame.joystick.get_count())
-    if pygame.joystick.get_count() > 0:
-        joystick = pygame.joystick.Joystick(0)
-        joystick.init()
-        print("Joystick:", joystick.get_name())
-        print("Axes:", joystick.get_numaxes())
+
     while settings.running:
         current_time = time.perf_counter()
         dt = current_time - previous_time
@@ -76,8 +83,7 @@ def main() -> None:
             EventHandler.handle(pacman, settings)
             previous_time = current_time
             framerates[counter] = 1/dt
-            # print(sum(framerates)/len(framerates))
-            pacman.update_step(settings)
+            pacman.update(settings)
             dirty_rects = painter.paint(
                 pacman_mouth=pacman.mouth,
                 angle=pacman.angle,

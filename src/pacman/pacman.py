@@ -30,11 +30,9 @@ class PacMan:
             ] for row in self.__coords
         ]
         self.__speed = speed
-        self.__current_move = Direction.RIGHT
-        self.__next_move = Direction.RIGHT
+        self.__current_dir = Direction.RIGHT
+        self.__next_dir = Direction.RIGHT
         self.__maze = maze
-        self.__time_accumulator = 0.0
-        self.__fixed_dt = 1.0 / 60.0
 
     def __move_mouth(self) -> None:
         """Moving mouth method"""
@@ -65,53 +63,71 @@ class PacMan:
         """Sets Pacman's rotation angle."""
         self.__angle = angle
 
-    def update(self, settings: Settings, dt: float) -> None:
-        """Updates Pacman's state using fixed time steps."""
-        self.__time_accumulator += min(dt, 0.25)
-        while self.__time_accumulator >= self.__fixed_dt:
-            self.update_step(settings)
-            self.__time_accumulator -= self.__fixed_dt
-
-    def update_step(self, settings: Settings) -> None:
+    def update(self, settings: Settings) -> None:
         """Updates Pacman's state."""
         if self.__can_change():
             self.__change()
         self.__move_mouth()
         self.__queue_the_move(settings)
-        if abs(self.__current_move.value) == abs(settings.second_dir.value):
-            if settings.accelerometer:
-                self.__current_move = settings.second_dir
-        if self.__can_go():
+        self.__reverse_direction_if_opposite(settings)
+        if self.__can_move():
             self.__move()
-        elif settings.accelerometer:
-            self.__current_move = settings.second_dir
-            if self.__can_go():
-                self.__move()
+        else:
+            self.__try_second_direction(settings)
+
+    def __try_second_direction(self, settings: Settings) -> None:
+        """
+        If movement in current direction is impossible
+        it tries to go in second-best direction based
+        on angle calculated from accelerometers.
+        It gives the gravity expression.
+        """
+        if settings.accelerometer:
+            self.__current_dir = settings.second_dir
+
+    def __reverse_direction_if_opposite(
+        self, settings: Settings
+    ) -> None:
+        """
+        If pacman is moving on the opposite direction than
+        angle read from accelerometers it will turn back.
+        It gives the gravity expression.
+        """
+        if self.__direction_opposite(settings):
+            if settings.accelerometer:
+                self.__current_dir = settings.second_dir
+
+    def __direction_opposite(self, settings: Settings) -> bool:
+        """
+        Returns true if pacman is moving in
+        opposite direction than read from accelerometers.
+        """
+        return abs(self.__current_dir.value) == abs(settings.second_dir.value)
 
     def __change(self) -> None:
         """Changing moving direction to the next in the queue."""
-        self.__current_move = self.__next_move
+        self.__current_dir = self.__next_dir
 
     def __opposite(self) -> bool:
         """
         Checks if the next queued move is in opposite direction.
         If so, moves immediately.
         """
-        return abs(self.__current_move.value) == abs(self.__next_move.value)
+        return abs(self.__current_dir.value) == abs(self.__next_dir.value)
 
     def __queue_the_move(self, settings: Settings) -> None:
         """Queues the next movement direction."""
-        self.__next_move = settings.dir
+        self.__next_dir = settings.dir
 
     def __move(self) -> None:
         """Moves Pacman in the current direction."""
-        if self.__current_move == Direction.RIGHT:
+        if self.__current_dir == Direction.RIGHT:
             self.__move_right()
-        if self.__current_move == Direction.LEFT:
+        if self.__current_dir == Direction.LEFT:
             self.__move_left()
-        if self.__current_move == Direction.UP:
+        if self.__current_dir == Direction.UP:
             self.__move_up()
-        if self.__current_move == Direction.DOWN:
+        if self.__current_dir == Direction.DOWN:
             self.__move_down()
 
     def __move_right(self) -> None:
@@ -140,14 +156,14 @@ class PacMan:
             return True
         if self.__in_the_middle_of_square():
             y, x = self.__find_maze_block()
-            return not self.__maze.can_go(self.__next_move, x, y)
+            return not self.__maze.can_go(self.__next_dir, x, y)
         return False
 
-    def __can_go(self) -> bool:
+    def __can_move(self) -> bool:
         """Checks whether Pacman can move in the current direction."""
         if self.__in_the_middle_of_square():
             y, x = self.__find_maze_block()
-            return not self.__maze.can_go(self.__current_move, x, y)
+            return not self.__maze.can_go(self.__current_dir, x, y)
         return True
 
     def __find_maze_block(self) -> Tuple[int, int]:
@@ -160,16 +176,16 @@ class PacMan:
 
     def __maze_end(self) -> bool:
         """Checks whether Pacman has reached the maze boundary."""
-        if self.__current_move == Direction.DOWN:
+        if self.__current_dir == Direction.DOWN:
             return self.__position in self.__coords[-1]
-        if self.__current_move == Direction.UP:
+        if self.__current_dir == Direction.UP:
             return self.__position in self.__coords[0]
-        if self.__current_move == Direction.LEFT:
+        if self.__current_dir == Direction.LEFT:
             return any(
                 self.__position == element
                 for element in self.__left_row_coords
             )
-        if self.__current_move == Direction.RIGHT:
+        if self.__current_dir == Direction.RIGHT:
             return any(
                 self.__position == element
                 for element in self.__right_row_coords
