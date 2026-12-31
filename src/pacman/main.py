@@ -2,14 +2,14 @@ import time
 import pygame
 from mazegenerator import MazeGenerator
 
-from .correct import Correct
-from .display import Display
-from .event_handler import EventHandler
-from .maze import Maze
-from .multiplayer import Multiplayer
-from .pacman import PacMan
-from .painter import Painter
-from .settings import SteeringSettings
+from pacman.render.correct import Correct
+from pacman.render.display import Display
+from pacman.input.event_handler import EventHandler
+from pacman.game.maze import Maze
+from pacman.game.multiplayer import Multiplayer
+from pacman.characters.pacman import PacMan
+from pacman.render.painter import Painter
+from pacman.input.settings import SteeringSettings
 
 
 def main() -> None:
@@ -80,7 +80,7 @@ def main() -> None:
 
     #  na jednym urządzeniu phone=True na drugim phone=False
     #  wtedy widzisz na obu urzadzeniach jak sie rusza to drugie
-    multi = Multiplayer(pacman, phone=True)
+    multi = Multiplayer(pacman, phone=False)
 
     #  w celu ograniczenia fps
     previous_time = time.perf_counter()

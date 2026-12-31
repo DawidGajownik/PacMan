@@ -8,9 +8,9 @@ from pygame import Surface, BufferProxy
 from .correct import Correct
 from .drawing_parameters import DrawingParameters
 from .image import Image
-from .maze import Maze
-from .pacman import PacMan
-from pacman.pacman_param import PacManParams
+from pacman.game.maze import Maze
+from pacman.characters.pacman import PacMan
+from pacman.characters.pacman_state import PacManState
 
 color_background = bytearray((0x00, 0x00, 0x00, 0xFF))
 color_wall = bytearray((0x99, 0x99, 0x99, 0xFF))
@@ -108,7 +108,7 @@ class Painter:
 
     def paint(
         self,
-        characters: List[PacMan | PacManParams]
+        characters: List[PacMan | PacManState]
     ) -> list[pygame.Rect] | None:
         dirty: list[pygame.Rect] = []
         full_redraw = not self.__bg_initialized
@@ -167,7 +167,7 @@ class Painter:
                 self.__line[(x + y + row) % 200][0:size*4]
             )
 
-    def __build_pacman_spans(self, pacman: PacMan | PacManParams) -> list[
+    def __build_pacman_spans(self, pacman: PacMan | PacManState) -> list[
         tuple[int, bytes]
     ]:
         """
@@ -180,7 +180,7 @@ class Painter:
         r2 = r * r
         color = (
             self.__remote_pacman_color
-            if isinstance(pacman, PacManParams)
+            if isinstance(pacman, PacManState)
             else self.__pacman_color
         )
 
@@ -244,10 +244,10 @@ class Painter:
 
     def __generate_pacman(
         self,
-        pacman: PacMan | PacManParams
+        pacman: PacMan | PacManState
     ) -> None:
         """Blits cached Pac-Man spans around block center."""
-        is_remote = isinstance(pacman, PacManParams)
+        is_remote = isinstance(pacman, PacManState)
         key = (round(pacman.angle, 1), round(pacman.mouth, 1), is_remote)
         spans = self.__pacman_cache.get(key)
         if spans is None:

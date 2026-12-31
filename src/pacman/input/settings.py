@@ -1,4 +1,4 @@
-from pacman.direction import Direction
+from pacman.input.direction import Direction
 
 
 class SteeringSettings:

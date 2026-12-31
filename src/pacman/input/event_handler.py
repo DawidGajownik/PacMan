@@ -2,7 +2,7 @@ import math
 from .direction import Direction
 import pygame
 
-from .pacman import PacMan
+from pacman.characters.pacman import PacMan
 from .settings import SteeringSettings
 
 

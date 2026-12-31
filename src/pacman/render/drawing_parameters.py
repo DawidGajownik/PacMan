@@ -1,7 +1,7 @@
 from types import SimpleNamespace
 
 from pygame import Surface
-from .maze import Maze
+from pacman.game.maze import Maze
 
 
 class DrawingParameters:

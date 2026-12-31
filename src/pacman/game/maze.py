@@ -1,6 +1,6 @@
 from typing import List
 
-from .direction import Direction
+from pacman.input.direction import Direction
 
 
 class Maze:

@@ -5,8 +5,8 @@ from typing import Any
 
 import requests
 
-from pacman.pacman import PacMan
-from pacman.pacman_param import PacManParams
+from pacman.characters.pacman import PacMan
+from pacman.characters.pacman_state import PacManState
 
 
 class Multiplayer:
@@ -22,7 +22,7 @@ class Multiplayer:
             "https://pacman-8b02a-default-rtdb"
             ".europe-west1.firebasedatabase.app/"
         )
-        self.pacman = PacManParams()
+        self.pacman = PacManState()
         self.__pacman = pacman
         self.__session = requests.Session()
         self.__timeout = timeout
@@ -49,7 +49,7 @@ class Multiplayer:
             daemon=True
         ).start()
 
-    def get(self) -> PacManParams:
+    def get(self) -> PacManState:
         """getter"""
         return self.pacman
 

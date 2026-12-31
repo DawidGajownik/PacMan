@@ -1,7 +1,7 @@
 from requests import Response
 
 
-class PacManParams:
+class PacManState:
     """
     Class for PacMan parameters for multiplayer.
     Contains only parameters needed for render

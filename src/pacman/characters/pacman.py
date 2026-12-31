@@ -1,8 +1,8 @@
 from typing import List, Tuple
 
-from .direction import Direction
-from .maze import Maze
-from .settings import SteeringSettings
+from pacman.input.direction import Direction
+from pacman.game.maze import Maze
+from pacman.input.settings import SteeringSettings
 
 
 class PacMan:

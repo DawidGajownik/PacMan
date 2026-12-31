@@ -1,28 +1,34 @@
 from typing import List
-
 from .drawing_parameters import DrawingParameters
-from .maze import Maze
+from pacman.game.maze import Maze
+
+
+def _y_correction(params: DrawingParameters, y: int) -> int:
+    """
+    Returns pixel position when
+    the row should start to be painted
+    """
+    return y * params.surface_width * params.scale_bytes
+
+
+def _get_block_center(
+        params: DrawingParameters,
+        x: int,
+        y: int
+ ) -> int:
+    """Getting pixel place for the center of block"""
+    half_tile = params.scale // 2
+    return (
+        int(params.offset.horizontal) +
+        int(params.offset.vertical) +
+        _y_correction(params, y) +
+        half_tile * params.pitch +
+        params.scale_bytes * x +
+        half_tile * 4
+    )
 
 
 class Correct:
-
-    @classmethod
-    def __get_block_center(
-        cls,
-        params: DrawingParameters,
-        x: int,
-        y: int)\
-            -> int:
-        """Getting pixel place for the center of block"""
-        half_tile = params.scale // 2
-        return (
-            int(params.offset.horizontal) +
-            int(params.offset.vertical) +
-            cls.y_correction(params, y) +
-            half_tile * params.pitch +
-            params.scale_bytes * x +
-            half_tile * 4
-        )
 
     @classmethod
     def get_corners(
@@ -32,7 +38,7 @@ class Correct:
     ) -> List[List[int]]:
         """Returning center point of each maze block."""
         return [[(
-                cls.__get_block_center(params, x, y) - 1
+                _get_block_center(params, x, y) - 1
                 ) for x in range(maze.width)
         ]for y in range(maze.height)
         ]
@@ -51,14 +57,6 @@ class Correct:
         )
 
     @classmethod
-    def y_correction(cls, params: DrawingParameters, y: int) -> int:
-        """
-        Returns pixel position when
-        the row should start to be painted
-        """
-        return y * params.surface_width * params.scale_bytes
-
-    @classmethod
     def adjust(
         cls,
         params: DrawingParameters,
@@ -72,7 +70,7 @@ class Correct:
         """
         rows = params.scale
         size = params.scale
-        top_corr = Correct.y_correction(params, y)
+        top_corr = _y_correction(params, y)
         beg_corr = 0
         end_corr = 0
         if maze.left(x, y):
