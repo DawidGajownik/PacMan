@@ -2,6 +2,7 @@ import time
 import pygame
 from mazegenerator import MazeGenerator
 
+from pacman.characters.data import Data
 from pacman.render.correct import Correct
 from pacman.render.display import Display
 from pacman.input.event_handler import EventHandler
@@ -72,11 +73,13 @@ def main() -> None:
     #  sie akcelerometry i grasz dotykiem
 
     #  painter.param.scale musi byc podzielne przez pacman.speed
-    pacman = PacMan(
+    data = Data(
         display.surface.get_pitch(),
         coords,
         maze,
-        4)
+        4
+    )
+    pacman = PacMan(data)
 
     #  na jednym urządzeniu phone=True na drugim phone=False
     #  wtedy widzisz na obu urzadzeniach jak sie rusza to drugie
@@ -97,7 +100,7 @@ def main() -> None:
             EventHandler.handle(pacman, settings)
             previous_time = current_time
             #  ruszamy pacmanem
-            pacman.update(settings)
+            pacman.update()
             #  pobieramy stan pacmana z multiplayera
             char = multi.get()
             #  char.initialized = true po tym

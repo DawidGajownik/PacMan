@@ -1,6 +1,7 @@
 from typing import List
-from .drawing_parameters import DrawingParameters
+
 from pacman.game.maze import Maze
+from .drawing_parameters import DrawingParameters
 
 
 def _y_correction(params: DrawingParameters, y: int) -> int:

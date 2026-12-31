@@ -1,8 +1,6 @@
 import json
 import threading
 import time
-from typing import Any
-
 import requests
 
 from pacman.characters.pacman import PacMan
@@ -53,7 +51,7 @@ class Multiplayer:
         """getter"""
         return self.pacman
 
-    def __pacman_to_dict(self, pacman: PacMan) -> dict[str, Any]:
+    def __pacman_to_dict(self, pacman: PacMan) -> dict[str, float | int]:
         """Turns PacMan object to dict to make it able to be sent"""
         return {
             "0": pacman.mouth,

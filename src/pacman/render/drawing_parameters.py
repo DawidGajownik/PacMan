@@ -1,6 +1,6 @@
 from types import SimpleNamespace
-
 from pygame import Surface
+
 from pacman.game.maze import Maze
 
 

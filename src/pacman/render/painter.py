@@ -1,8 +1,7 @@
 import math
 import random
-from typing import List
-
 import pygame
+from typing import List
 from pygame import Surface, BufferProxy
 
 from .correct import Correct

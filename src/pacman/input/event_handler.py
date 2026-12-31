@@ -1,8 +1,8 @@
 import math
-from .direction import Direction
 import pygame
 
 from pacman.characters.pacman import PacMan
+from .direction import Direction
 from .settings import SteeringSettings
 
 
@@ -40,7 +40,7 @@ def handle_motion_detectors(
     if total > 0.0 and (planar / total) > 0.15:
         angle = int(math.degrees(math.atan2(settings.ay, settings.ax)) % 360.0)
     pacman.set_angle(angle)
-    settings.set_direction_from_angle(angle)
+    pacman.set_direction_from_angle()
 
 
 def handle_swipe(
@@ -59,41 +59,40 @@ def handle_swipe(
         if abs(dx) < threshold and abs(dy) < threshold:
             return
         settings.swipe = True
-        settings.accelerometer = False
+        pacman.accelerometer_off()
         if abs(dx) > abs(dy):
             if dx > 0:
-                settings.dir = Direction.RIGHT
+                pacman.move(Direction.RIGHT)
                 pacman.set_angle(0)
             else:
-                settings.dir = Direction.LEFT
+                pacman.move(Direction.LEFT)
                 pacman.set_angle(180)
         else:
             if dy > 0:
-                settings.dir = Direction.DOWN
+                pacman.move(Direction.DOWN)
                 pacman.set_angle(90)
             else:
-                settings.dir = Direction.UP
+                pacman.move(Direction.UP)
                 pacman.set_angle(270)
 
 
 def handle_arrows(
     e: pygame.event.Event,
-    settings: SteeringSettings,
     pacman: PacMan
 ) -> None:
     """Handling steering by arrows."""
     if e.type == pygame.KEYDOWN and e.key == pygame.K_UP:
-        settings.dir = Direction.UP
+        pacman.move(Direction.UP)
         pacman.set_angle(270)
     if e.type == pygame.KEYDOWN and e.key == pygame.K_DOWN:
-        settings.dir = Direction.DOWN
+        pacman.move(Direction.DOWN)
         pacman.set_angle(90)
     if e.type == pygame.KEYDOWN and e.key == pygame.K_RIGHT:
-        settings.dir = Direction.RIGHT
+        pacman.move(Direction.RIGHT)
         pacman.set_angle(0)
     if e.type == pygame.KEYDOWN and e.key == pygame.K_LEFT:
+        pacman.move(Direction.LEFT)
         pacman.set_angle(180)
-        settings.dir = Direction.LEFT
 
 
 class EventHandler:
@@ -107,4 +106,4 @@ class EventHandler:
             handle_swipe(e, settings, pacman)
             if not settings.swipe:
                 handle_motion_detectors(e, settings, pacman)
-            handle_arrows(e, settings, pacman)
+            handle_arrows(e, pacman)
