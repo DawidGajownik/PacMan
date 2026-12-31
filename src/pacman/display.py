@@ -2,12 +2,16 @@ import pygame
 
 
 class Display:
-    def __init__(self) -> None:
+    """Display class"""
+    def __init__(
+        self,
+        width: int | None = None,
+        height: int | None = None
+    ) -> None:
         """Init"""
         display_info = pygame.display.Info()
-        self.width = display_info.current_w
-        self.height = display_info.current_h
-
+        self.width = width if width else display_info.current_w
+        self.height = height if height else display_info.current_h
         self.screen = pygame.display.set_mode(
             size=(self.width, self.height),
             flags=pygame.FULLSCREEN | pygame.SCALED,

@@ -3,7 +3,7 @@ from .direction import Direction
 import pygame
 
 from .pacman import PacMan
-from .settings import Settings
+from .settings import SteeringSettings
 
 
 def key_escape(e: pygame.event.Event) -> bool:
@@ -21,7 +21,7 @@ def cross_clicked(e: pygame.event.Event) -> bool:
 
 def handle_motion_detectors(
     e: pygame.event.Event,
-    settings: Settings,
+    settings: SteeringSettings,
     pacman: PacMan
 ) -> None:
     """Handle steering by accelerometers."""
@@ -45,7 +45,7 @@ def handle_motion_detectors(
 
 def handle_swipe(
     e: pygame.event.Event,
-    settings: Settings,
+    settings: SteeringSettings,
     pacman: PacMan
 ) -> None:
     """Handling steering by swiping on touchscreen."""
@@ -78,7 +78,7 @@ def handle_swipe(
 
 def handle_arrows(
     e: pygame.event.Event,
-    settings: Settings,
+    settings: SteeringSettings,
     pacman: PacMan
 ) -> None:
     """Handling steering by arrows."""
@@ -99,7 +99,7 @@ def handle_arrows(
 class EventHandler:
     """Class responsible for handling es"""
     @classmethod
-    def handle(cls, pacman: PacMan, settings: Settings) -> None:
+    def handle(cls, pacman: PacMan, settings: SteeringSettings) -> None:
         """Main method"""
         for e in pygame.event.get():
             if cross_clicked(e) or key_escape(e):

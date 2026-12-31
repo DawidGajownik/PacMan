@@ -2,7 +2,7 @@ from typing import List, Tuple
 
 from .direction import Direction
 from .maze import Maze
-from .settings import Settings
+from .settings import SteeringSettings
 
 
 class PacMan:
@@ -23,12 +23,7 @@ class PacMan:
         self.__left_row_coords = [row[0] for row in self.__coords]
         self.__right_row_coords = [row[-1] for row in self.__coords]
         self.__pitch = pitch
-        self.__coords_x_y = [
-            [
-                (col // self.__pitch, (col % self.__pitch)//4)
-                for col in row
-            ] for row in self.__coords
-        ]
+        self.__coords_x_y = self.__set_coords_x_y()
         self.__speed = speed
         self.__current_dir = Direction.RIGHT
         self.__next_dir = Direction.RIGHT
@@ -63,7 +58,7 @@ class PacMan:
         """Sets Pacman's rotation angle."""
         self.__angle = angle
 
-    def update(self, settings: Settings) -> None:
+    def update(self, settings: SteeringSettings) -> None:
         """Updates Pacman's state."""
         if self.__can_change():
             self.__change()
@@ -75,7 +70,7 @@ class PacMan:
         else:
             self.__try_second_direction(settings)
 
-    def __try_second_direction(self, settings: Settings) -> None:
+    def __try_second_direction(self, settings: SteeringSettings) -> None:
         """
         If movement in current direction is impossible
         it tries to go in second-best direction based
@@ -86,7 +81,7 @@ class PacMan:
             self.__current_dir = settings.second_dir
 
     def __reverse_direction_if_opposite(
-        self, settings: Settings
+        self, settings: SteeringSettings
     ) -> None:
         """
         If pacman is moving on the opposite direction than
@@ -97,7 +92,7 @@ class PacMan:
             if settings.accelerometer:
                 self.__current_dir = settings.second_dir
 
-    def __direction_opposite(self, settings: Settings) -> bool:
+    def __direction_opposite(self, settings: SteeringSettings) -> bool:
         """
         Returns true if pacman is moving in
         opposite direction than read from accelerometers.
@@ -115,7 +110,7 @@ class PacMan:
         """
         return abs(self.__current_dir.value) == abs(self.__next_dir.value)
 
-    def __queue_the_move(self, settings: Settings) -> None:
+    def __queue_the_move(self, settings: SteeringSettings) -> None:
         """Queues the next movement direction."""
         self.__next_dir = settings.dir
 
@@ -194,3 +189,12 @@ class PacMan:
     def __in_the_middle_of_square(self) -> bool:
         """Checks whether Pacman is aligned with a maze square."""
         return any(self.__position in coord for coord in self.__coords)
+
+    def __set_coords_x_y(self) -> List[List[tuple[int, int]]]:
+        """Return coordinates in y/x tuple format"""
+        return [
+            [
+                (col // self.__pitch, (col % self.__pitch) // 4)
+                for col in row
+            ] for row in self.__coords
+        ]

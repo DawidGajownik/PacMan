@@ -1,123 +1,52 @@
-import json
-import threading
 import time
-from enum import Enum
-
 import pygame
 from mazegenerator import MazeGenerator
 
 from .correct import Correct
-from .direction import Direction
+from .display import Display
 from .event_handler import EventHandler
+from .maze import Maze
+from .multiplayer import Multiplayer
 from .pacman import PacMan
 from .painter import Painter
-from .maze import Maze
-from .display import Display
-from .settings import Settings
-
-import certifi
-import requests
+from .settings import SteeringSettings
 
 
 def main() -> None:
     """Main function"""
+    #  Inicjalizacja pygame i akcelerometrów jako joysticka
     pygame.init()
     pygame.joystick.init()
-
-
-    #  musze printować te gówna chuj wie po co
-    #  jak nie to akcelerometry nie beda dzialac xd
-    print("Joystick count:", pygame.joystick.get_count())
     if pygame.joystick.get_count() > 0:
         joystick = pygame.joystick.Joystick(0)
         joystick.init()
-        print("Joystick:", joystick.get_name())
-        print("Axes:", joystick.get_numaxes())
 
-    display = Display()
+    #  Do multiplayera na obu urzadzeniach
+    #  musi byc ta sama rozdzielczość PÓKI CO
+    display = Display(
+        width=1920,
+        height=1080
+    )
+
+    #  To se tak było żeby na telefon generowało mi maze wpasowany w telefon
     if display.height > display.width:
         generator = MazeGenerator(size=(11, 24))
     else:
         generator = MazeGenerator(size=(20, 11))
-    settings = Settings()
 
-    def update_settings_from_json(target_settings: Settings, raw_json: str):
-        data = json.loads(raw_json)
+    #  Klasa ustawień dotyczących sterowania
+    settings = SteeringSettings()
 
-        if isinstance(data, str):
-            data = json.loads(data)
+    #  Dołączone mazegen i stworzony z niego maze
+    generator.generate(seed=42)
+    maze = Maze(content=generator.maze)
 
-        if not isinstance(data, dict):
-            return
-
-        for key, value in data.items():
-            if key == "running":
-                continue
-
-            if key in ("dir", "second_dir"):
-                # Podmień 'Direction' na dokładną nazwę swojego Enuma
-                setattr(target_settings, key, Direction(value))
-            else:
-                setattr(target_settings, key, value)
-
-    def firebase_listener(target_settings: Settings, interval: float = 0.2):
-        url = "https://pacman-8b02a-default-rtdb.europe-west1.firebasedatabase.app/liczba.json"
-
-        while target_settings.running:
-            try:
-                response = requests.get(url, timeout=5, verify=certifi.where())
-                if response.status_code == 200 and response.text != "null":
-                    update_settings_from_json(target_settings, response.text)
-            except requests.RequestException as e:
-                print("Błąd odbierania:", e)
-
-            time.sleep(interval)
-
-    def serialize(obj):
-        if isinstance(obj, Enum):
-            return obj.value  # zapisze wartość (np. 1 lub "easy"); użyj obj.name, jeśli wolisz nazwę (np. "EASY")
-        if hasattr(obj, "__dict__"):
-            return obj.__dict__
-        raise TypeError(f"Object of type {type(obj).__name__} is not JSON serializable")
-
-    def settings_from_json(raw_json: str) -> Settings:
-        data = json.loads(raw_json)
-
-        # Zabezpieczenie: jeśli w bazie jest jeszcze stary, podwójnie zakodowany tekst, rozkoduj go drugi raz
-        if isinstance(data, str):
-            data = json.loads(data)
-
-        # Tworzymy nowy, pusty obiekt Settings
-        settings = Settings()
-
-        # Przypisujemy wszystkie wartości ze słownika do atrybutów obiektu
-        for key, value in data.items():
-            if key in ("dir", "second_dir"):
-                # Zamieniamy liczbę z powrotem na Twój Enum (podmień 'Direction' na nazwę swojego Enuma!)
-                setattr(settings, key, Direction(value))
-            else:
-                setattr(settings, key, value)
-
-        return settings
-    # Lub do tekstu:
-    def send_to_firebase(payload_str):
-        try:
-            requests.put(
-                "https://pacman-8b02a-default-rtdb.europe-west1.firebasedatabase.app/liczba.json",
-                data=payload_str,  # <-- Używamy 'data=', bo json_string jest już gotowym JSON-em
-                headers={"Content-Type": "application/json"},
-                timeout=5,
-                verify=certifi.where(),
-            )
-        except requests.RequestException as e:
-            print("Błąd wysyłania:", e)
-    generator.generate(42)
-    maze = Maze(generator.maze)
-    painter = Painter(display.surface, maze)
-    painter.render()
+    #  Klasa odpowiedzialna za malowanie wszystkiego
+    painter = Painter(surface=display.surface, maze=maze)
 
     #  coords = srodki kazdego pola w labiryncie
-    #  czyli pozycja startowa do coords[0][0]
+    #  czyli pozycja startowa w formie numeru piksela to coords[0][0]
+    coords = Correct.get_corners(painter.params, maze)
 
     #  przesuniecie o 1 piksel w prawo to +4 do aktualnej pozycji
     #  przesuniecie o 1 piksel w dół to +display.surface.get_pitch()
@@ -143,40 +72,46 @@ def main() -> None:
     #  sie akcelerometry i grasz dotykiem
 
     #  painter.param.scale musi byc podzielne przez pacman.speed
-
-    coords = Correct.get_corners(painter.params, maze)
     pacman = PacMan(
         display.surface.get_pitch(),
         coords,
         maze,
         4)
+
+    #  na jednym urządzeniu phone=True na drugim phone=False
+    #  wtedy widzisz na obu urzadzeniach jak sie rusza to drugie
+    multi = Multiplayer(pacman, phone=True)
+
+    #  w celu ograniczenia fps
     previous_time = time.perf_counter()
-    p_t = time.perf_counter()
 
-    framerates = [0.0 for _ in range(60)]
-    counter = 0
-
-    threading.Thread(
-        target=firebase_listener,
-        args=(settings, 0.2),  # 0.2 = pobiera co 200 ms (możesz zmniejszyć np. do 0.05)
-        daemon=True
-    ).start()
-
+    #  settings.running zmienia się na
+    #  false jak nacisniesz escape albo krzyżyk
     while settings.running:
+
+        #  mierzy czas od ostatniego wygenerowania klatki
         current_time = time.perf_counter()
         dt = current_time - previous_time
-        if dt >= 10000/600002:
-            json_string = json.dumps(settings, default=serialize, indent=4)
+        if dt >= 1/60:
+            #  ogarnia akcje użytkownika(klawisze, swipe, itp)
             EventHandler.handle(pacman, settings)
-            threading.Thread(target=send_to_firebase, args=(json_string,), daemon=True).start()
-            counter = (counter + 1) % 60
             previous_time = current_time
-            framerates[counter] = 1/dt
+            #  ruszamy pacmanem
             pacman.update(settings)
-            dirty_rects = painter.paint(
-                pacman_mouth=pacman.mouth,
-                angle=pacman.angle,
-                place=pacman.position
-            )
+            #  pobieramy stan pacmana z multiplayera
+            char = multi.get()
+            #  char.initialized = true po tym
+            #  jak pobierze dane drugiego pacmana
+            #  poki co zeby nie scrashowalo
+            if char.initialized:
+                #  kąt gęby pacmana, nie ma sensu żeby był pobierany
+                #  więc biore z pacmana oryginalnego
+                char.mouth = pacman.mouth
+                #  rysujemy dwa pacmany
+                dirty_rects = (painter.paint([pacman, char]))
+            else:
+                #  rysujemy jeden pacman
+                dirty_rects = (painter.paint([pacman]))
+            #  to co narysowane wchodzi na ekran
             display.present(dirty_rects)
     pygame.quit()

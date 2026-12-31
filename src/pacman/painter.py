@@ -1,5 +1,6 @@
 import math
 import random
+from typing import List
 
 import pygame
 from pygame import Surface, BufferProxy
@@ -8,6 +9,8 @@ from .correct import Correct
 from .drawing_parameters import DrawingParameters
 from .image import Image
 from .maze import Maze
+from .pacman import PacMan
+from pacman.pacman_param import PacManParams
 
 color_background = bytearray((0x00, 0x00, 0x00, 0xFF))
 color_wall = bytearray((0x99, 0x99, 0x99, 0xFF))
@@ -54,6 +57,7 @@ class Painter:
         maze: Maze
     ) -> None:
         """Initialization"""
+        self.__prev_centers: List[int] = []
         self.__raw: memoryview[int]
         self.__buffer: BufferProxy
         self.__surface: Surface = surface
@@ -63,19 +67,21 @@ class Painter:
         self.__images.fill_map_black()
         self.__pacman = (5, 7)
         self.__pacman_color = bytes(colors[5])
+        self.__remote_pacman_color = bytes(colors[10])
         self.__eye_color = bytes(color_background)
         self.__pacman_cache: dict[
-            tuple[float, float],
+            tuple[float, float, bool],
             list[tuple[int, bytes]]] = {}
+
         self.__prev_pacman_box: (
                 tuple[int, int, int] | tuple[int, int] | None
         ) = None
         self.__bg_initialized = False
-        self.__prev_center: int | None = None
         self.__line = [bytearray().join(
             self.randomize_color(colors[1])
             for _ in range(self.params.scale)
         ) for _ in range(200)]
+        self.__render_map()
 
     def randomize_color(
         self,
@@ -102,50 +108,46 @@ class Painter:
 
     def paint(
         self,
-        pacman_mouth: float = 0,
-        angle: float = 0,
-        place: int = 0
+        characters: List[PacMan | PacManParams]
     ) -> list[pygame.Rect] | None:
         dirty: list[pygame.Rect] = []
         full_redraw = not self.__bg_initialized
         self.__buffer = self.__surface.get_buffer()
-
         self.__raw = memoryview(self.__buffer)
+
         if full_redraw:
             self.__raw[:] = self.__images.pic_map
             self.__bg_initialized = True
-        elif (
-                self.__prev_center is not None and
-                isinstance(self.__prev_center, int)
-        ):
-            old_center = self.__prev_center
-            dirty.append(self._rect_from_center(old_center))
+        else:
             r = self.__params.block_size // 2
             pitch = self.__params.pitch
             span_bytes = (2 * r + 1) * 4
             raw = self.__raw
             pic = self.__images.pic_map
-            for dy in range(-r, r + 1):
-                beg = old_center + dy * pitch - r * 4
-                end = beg + span_bytes
-                raw[beg:end] = pic[beg:end]
+            for old_center in self.__prev_centers:
+                if isinstance(old_center, int):
+                    dirty.append(self._rect_from_center(old_center))
+                    for dy in range(-r, r + 1):
+                        beg = old_center + dy * pitch - r * 4
+                        end = beg + span_bytes
+                        raw[beg:end] = pic[beg:end]
 
-        self.__generate_pacman(
-            angle=angle,
-            mouth=pacman_mouth,
-            place=place
-        )
-        new_center = place
-        self.__prev_center = new_center
+        new_centers: list[int] = []
+        for pacman in reversed(characters):
+            self.__generate_pacman(pacman=pacman)
+            new_centers.append(pacman.position)
+            if not full_redraw:
+                dirty.append(self._rect_from_center(pacman.position))
+
+        self.__prev_centers = new_centers
         self.__raw.release()
         del self.__buffer
 
         if full_redraw:
             return None
-        dirty.append(self._rect_from_center(new_center))
         return dirty
 
-    def render(self) -> None:
+    def __render_map(self) -> None:
         """Renders whole image."""
         for y in range(self.__maze.height):
             for x in range(self.__maze.width):
@@ -165,17 +167,22 @@ class Painter:
                 self.__line[(x + y + row) % 200][0:size*4]
             )
 
-    def __build_pacman_spans(self, angle_key: float, mouth_key: float) -> list[
+    def __build_pacman_spans(self, pacman: PacMan | PacManParams) -> list[
         tuple[int, bytes]
     ]:
         """
         Builds cached (byte_offset_from_center,
         pixel_bytes) segments once per pose.
         """
+        angle_key, mouth_key = (round(pacman.angle, 1), round(pacman.mouth, 1))
         pitch = self.__params.pitch
         r = self.__params.block_size // 2
         r2 = r * r
-        color = self.__pacman_color
+        color = (
+            self.__remote_pacman_color
+            if isinstance(pacman, PacManParams)
+            else self.__pacman_color
+        )
 
         half_mouth = max(0.0, min(180.0, mouth_key / 2.0))
         theta = math.radians(angle_key)
@@ -237,21 +244,21 @@ class Painter:
 
     def __generate_pacman(
         self,
-        angle: float = 0,
-        mouth: float = 60.0,
-        place: int = 0
+        pacman: PacMan | PacManParams
     ) -> None:
         """Blits cached Pac-Man spans around block center."""
-        center = place
-        key = (round(angle, 1), round(mouth, 1))
+        is_remote = isinstance(pacman, PacManParams)
+        key = (round(pacman.angle, 1), round(pacman.mouth, 1), is_remote)
         spans = self.__pacman_cache.get(key)
         if spans is None:
-            spans = self.__build_pacman_spans(key[0], key[1])
+            spans = self.__build_pacman_spans(pacman)
             self.__pacman_cache[key] = spans
 
         raw = self.__raw
         for offset, payload in spans:
-            beg = center + offset
+            beg = pacman.position + offset
             raw[beg:beg + len(payload)] = payload
 
-        self.__prev_pacman_box = (center, self.__params.block_size // 2 + 1)
+        self.__prev_pacman_box = (
+            pacman.position, self.__params.block_size // 2 + 1
+        )

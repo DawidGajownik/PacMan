@@ -1,7 +1,7 @@
 from pacman.direction import Direction
 
 
-class Settings:
+class SteeringSettings:
     """Settings class"""
     def __init__(self) -> None:
         """Initialization"""
