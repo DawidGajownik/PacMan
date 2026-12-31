@@ -1,4 +1,6 @@
-from typing import Tuple
+from typing import Tuple, Dict
+
+from requests import Response
 
 from pacman.characters.data import Data
 from pacman.input.direction import Direction
@@ -6,7 +8,7 @@ from pacman.input.direction import Direction
 
 class PacMan:
     """Pacman object class."""
-    def __init__(self, data: Data):
+    def __init__(self, data: Data, active: bool = True):
         """Init"""
         self.__mouth_angle = 0.0
         self.__mouth_dir = 1.0
@@ -18,6 +20,8 @@ class PacMan:
         self.__very_next_dir = Direction.RIGHT
         self.__data = data
         self.__position = self.__data.coords[0][0]
+        self.__initialized = active
+        self.__remote = not active
 
     def __move_mouth(self) -> None:
         """Moving mouth method"""
@@ -28,6 +32,14 @@ class PacMan:
         elif self.__mouth_angle <= 0.0:
             self.__mouth_angle = 0.0
             self.__mouth_dir = 5.0
+
+    @property
+    def remote(self) -> bool:
+        return self.__remote
+
+    @property
+    def initialized(self) -> bool:
+        return self.__initialized
 
     @property
     def mouth(self) -> float:
@@ -85,6 +97,35 @@ class PacMan:
             if self.__angle > 270:
                 self.__very_next_dir = Direction.RIGHT
 
+    def update_online(self, r: Response) -> None:
+        """Updated PacMan state"""
+        if isinstance(r, list):
+            self.__mouth_angle = r[0]
+            self.__mouth_dir = r[1]
+            self.__angle = r[2]
+            self.__current_dir = Direction(r[3])
+            self.__accelerometer = r[4]
+            self.__next_dir = Direction(r[5])
+            self.__queued_dir = Direction(r[6])
+            self.__very_next_dir = Direction(r[7])
+            self.__position = r[8]
+            self.__initialized = True
+
+    def to_dict(self) -> Dict:
+        """Updated PacMan state"""
+        return {
+            0: self.__mouth_angle,
+            1: self.__mouth_dir,
+            2: self.__angle,
+            3: self.__current_dir.value,
+            4: self.__accelerometer,
+            5: self.__next_dir.value,
+            6: self.__queued_dir.value,
+            7: self.__very_next_dir.value,
+            8: self.__position,
+            9: self.__initialized
+        }
+
     def update(self) -> None:
         """Updates Pacman's state."""
         if self.__can_change():
@@ -113,9 +154,8 @@ class PacMan:
         angle read from accelerometers it will turn back.
         It gives the gravity expression.
         """
-        if self.__direction_opposite():
-            if self.__accelerometer:
-                self.__current_dir = self.__very_next_dir
+        if self.__accelerometer and self.__direction_opposite():
+            self.__current_dir = self.__very_next_dir
 
     def __direction_opposite(self) -> bool:
         """

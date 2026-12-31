@@ -1,7 +1,7 @@
 .PHONY: install run debug clean lint
 
 UV = uv
-PKG = org.dawid.pacman
+PKG = org.dawid.mazehunter
 
 install:
 	$(UV) sync

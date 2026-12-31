@@ -80,10 +80,11 @@ def main() -> None:
         4
     )
     pacman = PacMan(data)
+    opponent = PacMan(data, False)
 
     #  na jednym urządzeniu phone=True na drugim phone=False
     #  wtedy widzisz na obu urzadzeniach jak sie rusza to drugie
-    multi = Multiplayer(pacman, phone=False)
+    multi = Multiplayer(pacman, opponent, phone=False)
 
     #  w celu ograniczenia fps
     previous_time = time.perf_counter()
@@ -103,13 +104,13 @@ def main() -> None:
             pacman.update()
             #  pobieramy stan pacmana z multiplayera
             char = multi.get()
+            char.update()
             #  char.initialized = true po tym
             #  jak pobierze dane drugiego pacmana
             #  poki co zeby nie scrashowalo
             if char.initialized:
                 #  kąt gęby pacmana, nie ma sensu żeby był pobierany
                 #  więc biore z pacmana oryginalnego
-                char.mouth = pacman.mouth
                 #  rysujemy dwa pacmany
                 dirty_rects = (painter.paint([pacman, char]))
             else:

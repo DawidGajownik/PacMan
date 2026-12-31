@@ -4,7 +4,6 @@ import time
 import requests
 
 from pacman.characters.pacman import PacMan
-from pacman.characters.pacman_state import PacManState
 
 
 class Multiplayer:
@@ -12,6 +11,7 @@ class Multiplayer:
     def __init__(
         self,
         pacman: PacMan,
+        opponent: PacMan,
         phone: bool = False,
         timeout: float = 0.05
     ) -> None:
@@ -20,7 +20,7 @@ class Multiplayer:
             "https://pacman-8b02a-default-rtdb"
             ".europe-west1.firebasedatabase.app/"
         )
-        self.pacman = PacManState()
+        self.__opponent = opponent
         self.__pacman = pacman
         self.__session = requests.Session()
         self.__timeout = timeout
@@ -38,41 +38,31 @@ class Multiplayer:
         """
         threading.Thread(
             target=self.listen,
-            args=(self.__timeout,),
             daemon=True
         ).start()
         threading.Thread(
             target=self.send,
-            args=(self.__pacman, self.__timeout),
             daemon=True
         ).start()
 
-    def get(self) -> PacManState:
+    def get(self) -> PacMan:
         """getter"""
-        return self.pacman
+        return self.__opponent
 
-    def __pacman_to_dict(self, pacman: PacMan) -> dict[str, float | int]:
-        """Turns PacMan object to dict to make it able to be sent"""
-        return {
-            "0": pacman.mouth,
-            "1": pacman.angle,
-            "2": pacman.position,
-        }
-
-    def send(self, pacman: PacMan, timeout: float = 0.05) -> None:
+    def send(self) -> None:
         """Sending loop"""
         while True:
             try:
                 self.__session.put(
                     self.__database+self.__sender,
-                    json=self.__pacman_to_dict(self.__pacman),
+                    json=self.__pacman.to_dict(),
                     timeout=5,
                 )
             except requests.RequestException as e:
                 print("Send error:", e)
-            time.sleep(timeout)
+            time.sleep(self.__timeout)
 
-    def listen(self, timeout: float = 0.5) -> None:
+    def listen(self) -> None:
         """Receiving loop"""
         headers = {"Accept": "text/event-stream"}
         while True:
@@ -98,7 +88,7 @@ class Multiplayer:
                                 str(raw_line).split(":", 1)[1].strip())
                             data = message.get("data")
                             if data is not None:
-                                self.pacman.update(data)
+                                self.__opponent.update_online(data)
             except requests.RequestException as e:
                 print("Listen error:", e)
-            time.sleep(timeout)
+            time.sleep(self.__timeout)
