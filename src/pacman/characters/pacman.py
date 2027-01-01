@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from __future__ import annotations
 import math
+from math import inf
 from typing import Tuple, Dict, List
 
 from pacman.characters import Data
@@ -166,42 +167,84 @@ class PacMan:
             }
         }
 
-    def __desired_coords(self) -> Tuple[int, int]:
+    def __desired_coords(self, center: bool) -> Tuple[int, int]:
         """
         Calculates Pacman's predicted coordinates
         based on its current direction.
         """
         x = self.x
         y = self.y
-        if abs(self.__current_dir.value) == 1:
-            x += self.__current_dir.value * self.__data.speed
-        if abs(self.__current_dir.value) == 2:
-            y += (self.__current_dir.value // 2) * self.__data.speed
+        dir = self.__queued_dir if center else self.__current_dir
+        if abs(dir.value) == 1:
+            x += dir.value * self.__data.speed
+        if abs(dir.value) == 2:
+            y += (dir.value // 2) * self.__data.speed
         return x, y
 
-    def __center_dist(self, opponent: PacMan, predicted: bool) -> int:
+    def __center_dist(
+        self, opponent: PacMan, predicted: bool, center: bool
+    ) -> int:
         """Calculates the distance between Pacman and an opponent's centers."""
         if predicted:
-            x, y = self.__desired_coords()
+            x, y = self.__desired_coords(center)
         else:
             x = self.x
             y = self.y
         return _pitagoras(x, y, opponent.x, opponent.y)
 
-    def __they_will_collide(self, opponent: PacMan) -> bool:
+    def __they_will_collide(self, opponent: PacMan, center: bool) -> bool:
         """Checks whether Pacman and an opponent are predicted to collide."""
-        actual_distance = self.__center_dist(opponent, False)
-        future_distance = self.__center_dist(opponent, True)
+        actual_distance = self.__center_dist(opponent, False, center)
+        future_distance = self.__center_dist(opponent, True, center)
         if future_distance > actual_distance:
             return False
         return future_distance < self.__diameter
 
-    def __will_collide(self, opponents: List[PacMan]) -> bool:
+    def __will_collide(
+        self, opponents: List[PacMan], center: bool = False
+    ) -> bool:
         """Checks whether Pacman is predicted to collide with any opponent."""
         for opponent in opponents:
-            if self.__they_will_collide(opponent):
+            if self.__they_will_collide(opponent, center):
+                print(self.name, opponent.name)
                 return True
         return False
+
+    def __find_closest_center(self) -> Tuple[int, int]:
+        """Finds the coordinates of the closest maze center."""
+        closest = inf
+        center = (0, 0)
+        for row in self.__data.coords_x_y:
+            for col in row:
+                x, y = col[1], col[0]
+                distance = _pitagoras(self.x, self.y, x, y)
+                if distance < closest:
+                    closest = distance
+                    center = (x, y)
+        return center
+
+    def __center(self, x: int, y: int) -> None:
+        """Sets the movement direction towards the given center."""
+        if self.x == x:
+            if self.y < y:
+                self.__current_dir = Direction.DOWN
+            else:
+                self.__current_dir = Direction.UP
+
+        else:
+            if self.x < x:
+                self.__current_dir = Direction.RIGHT
+            else:
+                self.__current_dir = Direction.LEFT
+
+    def __center_if_possible(self, opponents: List[PacMan]) -> None:
+        """
+        Moves Pacman towards the closest center
+        if no collision is predicted.
+        """
+        if not self.__will_collide(opponents, center=True):
+            x, y = self.__find_closest_center()
+            self.__center(x, y)
 
     def update(self, opponents: List[PacMan]) -> None:
         """Updates Pacman's state."""
@@ -212,6 +255,8 @@ class PacMan:
         self.__reverse_direction_if_opposite()
         if self.__can_move(opponents):
             self.__move()
+        elif not self.__in_the_middle_of_square():
+            self.__center_if_possible(opponents)
         else:
             self.__try_second_direction()
 
