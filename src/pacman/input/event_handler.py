@@ -1,9 +1,15 @@
 import math
+import os
+import random
+
 import pygame
 
 from pacman.characters.pacman import PacMan
 from .direction import Direction
 from .settings import SteeringSettings
+
+seed = int(os.environ["CONTAINER_SEED"])
+rng = random.Random(seed)
 
 
 def key_escape(e: pygame.event.Event) -> bool:
@@ -76,6 +82,18 @@ def handle_swipe(
                 pacman.set_angle(270)
 
 
+def random_move(pacman: PacMan) -> None:
+    moves = [
+        (Direction.UP, 270),
+        (Direction.DOWN, 90),
+        (Direction.RIGHT, 0),
+        (Direction.LEFT, 180)
+    ]
+    direction, angle = rng.choice(moves)
+    pacman.move(direction)
+    pacman.set_angle(angle)
+
+
 def handle_arrows(
     e: pygame.event.Event,
     pacman: PacMan
@@ -98,8 +116,16 @@ def handle_arrows(
 class EventHandler:
     """Class responsible for handling es"""
     @classmethod
-    def handle(cls, pacman: PacMan, settings: SteeringSettings) -> None:
+    def handle(
+        cls,
+        pacman: PacMan,
+        settings: SteeringSettings,
+        sim: bool = False
+    ) -> None:
         """Main method"""
+        if sim:
+            random_move(pacman)
+            return
         for e in pygame.event.get():
             if cross_clicked(e) or key_escape(e):
                 settings.running = False

@@ -141,7 +141,6 @@ class PacMan:
         y = int((received_position // self.__data.width) / 4)
         max_distance = math.ceil(latency / (1/60))
         latency_distance = _pitagoras(self.x, self.y, x, y)
-        print(max_distance, latency_distance)
         return max_distance <= latency_distance
 
     def update_online(self, r: List) -> None:
