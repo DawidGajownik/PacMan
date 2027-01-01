@@ -21,6 +21,9 @@ class Multiplayer:
             "https://pacman-8b02a-default-rtdb"
             ".europe-west1.firebasedatabase.app/"
         )
+        self.__latency = 0.0
+        self.__latency_check = 'latency.json'
+        self.__session_latency = requests.Session()
         self.__opponents: List[PacMan] = []
         self.__pacman = pacman
         self.__session = requests.Session()
@@ -41,6 +44,10 @@ class Multiplayer:
             target=self.send,
             daemon=True
         ).start()
+        threading.Thread(
+            target=self.__listen_latency,
+            daemon=True
+        ).start()
 
     def get(self) -> List[PacMan]:
         """getter"""
@@ -55,6 +62,11 @@ class Multiplayer:
                     json=self.__pacman.to_dict(),
                     timeout=5,
                 )
+                self.__session_latency.put(
+                    self.__database+self.__latency_check,
+                    data=str(time.perf_counter()),
+                    timeout=5
+                )
             except requests.RequestException as e:
                 print("Send error:", e)
 
@@ -68,7 +80,7 @@ class Multiplayer:
                 break
             for o in self.__opponents:
                 if k == o.name:
-                    o.update_online(dictionary[k])
+                    o.update_online(dictionary[k], self.__latency)
                     break
             else:
                 self.__opponents.append(
@@ -78,7 +90,39 @@ class Multiplayer:
                         active=True
                     )
                 )
-                self.__opponents[-1].update_online(dictionary[k])
+                self.__opponents[-1].update_online(dictionary[k], self.__latency)
+
+    def __listen_latency(self) -> None:
+        """Latencymeter"""
+        headers = {"Accept": "text/event-stream"}
+        while True:
+            try:
+                with requests.get(
+                        self.__database + self.__latency_check,
+                        headers=headers,
+                        stream=True,
+                        timeout=(5, None),
+                ) as response:
+                    response.raise_for_status()
+                    event_name = None
+                    for raw_line in response.iter_lines(
+                            chunk_size=1, decode_unicode=True
+                    ):
+                        if not raw_line:
+                            continue
+                        if str(raw_line).startswith("event:"):
+                            event_name = str(raw_line).split(":", 1)[1].strip()
+                        elif (str(raw_line).startswith("data:")
+                              and event_name in ("put", "patch")):
+                            message = json.loads(
+                                str(raw_line).split(":", 1)[1].strip()
+                            )
+                            data = message.get("data")
+                            if data is not None:
+                                self.__latency = time.perf_counter() - float(data)
+            except requests.RequestException as e:
+                print("Listen error:", e)
+            time.sleep(self.__timeout)
 
     def listen(self) -> None:
         """Receiving loop"""

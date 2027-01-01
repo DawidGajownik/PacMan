@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from __future__ import annotations
 import math
+import time
 from math import inf
 from typing import Tuple, Dict, List
 
@@ -133,10 +134,21 @@ class PacMan:
             if self.__angle > 270:
                 self.__very_next_dir = Direction.RIGHT
 
-    def update_online(self, r: List) -> None:
+    def __direction_changed(self, r: List) -> bool:
+        latency = r[0]
+        received_position = r[9]
+        x = int((received_position % self.__data.pitch) / 4)
+        y = int((received_position // self.__data.width) / 4)
+        max_distance = math.ceil(latency / (1/60))
+        latency_distance = _pitagoras(self.x, self.y, x, y)
+        print(max_distance, latency_distance)
+        return max_distance > latency_distance
+
+    def update_online(self, r: List[int | float | bool]) -> None:
+        if not self.__direction_changed(r):
+            return
         """Updates Pacman's state using data received from the server."""
         if isinstance(r, list):
-            self.__name = r[0]
             self.__mouth_angle = r[1]
             self.__mouth_dir = r[2]
             self.__angle = r[3]
@@ -153,7 +165,7 @@ class PacMan:
         """Serializes Pacman's state into a dictionary."""
         return {
             self.__name: {
-                0: self.__name,
+                0: time.perf_counter(),
                 1: self.__mouth_angle,
                 2: self.__mouth_dir,
                 3: self.__angle,
@@ -163,7 +175,6 @@ class PacMan:
                 7: self.__queued_dir.value,
                 8: self.__very_next_dir.value,
                 9: self.__position,
-                10: self.__initialized
             }
         }
 
@@ -243,9 +254,8 @@ class PacMan:
         Moves Pacman towards the closest center
         if no collision is predicted.
         """
-        # if self.__will_collide(opponents, center=True):
-        #     print("will collide")
-        #     return
+        if self.__will_collide(opponents, center=True):
+            return
         if self.__in_the_middle_of_square():
             return
         coords, maze = self.__find_closest_center()
@@ -265,22 +275,14 @@ class PacMan:
                 if self.x in self.__data.x_axes:
                     if self.y < o.y:
                         self.__move_up()
-                        #self.__queued_dir = Direction.UP
-                        #self.__current_dir = Direction.DOWN
                     else:
                         self.__move_down()
-                        #self.__queued_dir = Direction.DOWN
-                        #self.__current_dir = Direction.UP
 
                 elif self.y in self.__data.y_axes:
                     if self.x < o.x:
                         self.__move_left()
-                        #self.__queued_dir = Direction.LEFT
-                        #self.__current_dir = Direction.RIGHT
                     else:
                         self.__move_right()
-                        #self.__queued_dir = Direction.RIGHT
-                        #self.__current_dir = Direction.LEFT
 
     def update(self, opponents: List[PacMan]) -> None:
         """Updates Pacman's state."""
