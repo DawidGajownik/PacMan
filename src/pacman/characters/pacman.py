@@ -135,8 +135,8 @@ class PacMan:
                 self.__very_next_dir = Direction.RIGHT
 
     def __direction_changed(self, r: List) -> bool:
-        latency = r[0]
-        received_position = r[9]
+        latency = float(r[0])
+        received_position = int(r[9])
         x = int((received_position % self.__data.pitch) / 4)
         y = int((received_position // self.__data.width) / 4)
         max_distance = math.ceil(latency / (1/60))
@@ -144,7 +144,7 @@ class PacMan:
         print(max_distance, latency_distance)
         return max_distance > latency_distance
 
-    def update_online(self, r: List[int | float | bool]) -> None:
+    def update_online(self, r: List) -> None:
         if not self.__direction_changed(r):
             return
         """Updates Pacman's state using data received from the server."""
