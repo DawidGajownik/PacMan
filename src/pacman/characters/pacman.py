@@ -260,7 +260,7 @@ class PacMan:
         for o in opponents:
             distance = _pitagoras(self.x, self.y, o.x, o.y)
             if distance < self.__diameter:
-                if self.x == o.x:
+                if self.x == o.x and self.x in self.__data.x_axes:
                     if self.y < o.y:
                         self.__move_up()
                         # self.__queued_dir = Direction.UP
@@ -270,7 +270,7 @@ class PacMan:
                         # self.__queued_dir = Direction.DOWN
                         # o.__current_dir = Direction.UP
 
-                else:
+                elif self.y in self.__data.y_axes:
                     if self.x < o.x:
                         self.__move_left()
                         # self.__queued_dir = Direction.LEFT
@@ -292,7 +292,7 @@ class PacMan:
             self.__move()
         else:
             self.__center_if_possible(only_opponents)
-            # self.__move_back_if_overlap(only_opponents)
+            self.__move_back_if_overlap(only_opponents)
             self.__try_second_direction()
 
     def __try_second_direction(self) -> None:

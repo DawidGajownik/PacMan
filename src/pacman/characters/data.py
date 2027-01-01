@@ -24,6 +24,8 @@ class Data:
         self.__coords_x_y = self.__set_coords_x_y()
         self.__speed = speed
         self.__maze = maze
+        self.__x_axes = [x[1] for x in self.__coords_x_y[0]]
+        self.__y_axes = [y[0][0] for y in self.__coords_x_y]
 
     def __set_coords_x_y(self) -> List[List[tuple[int, int]]]:
         """Return coordinates in y/x tuple format."""
@@ -34,6 +36,14 @@ class Data:
             ]
             for row in self.__coords
         ]
+
+    @property
+    def x_axes(self) -> List[int]:
+        return self.__x_axes
+
+    @property
+    def y_axes(self) -> List[int]:
+        return self.__y_axes
 
     @property
     def diameter(self) -> int:
