@@ -1,6 +1,7 @@
 import time
 import pygame
 from mazegenerator import MazeGenerator
+import socket
 
 from pacman.characters.data import Data
 from pacman.render.correct import Correct
@@ -15,6 +16,7 @@ from pacman.input.settings import SteeringSettings
 
 def main() -> None:
     """Main function"""
+    name = socket.gethostname()
     #  Inicjalizacja pygame i akcelerometrów jako joysticka
     pygame.init()
     pygame.joystick.init()
@@ -77,14 +79,13 @@ def main() -> None:
         display.surface.get_pitch(),
         coords,
         maze,
+        painter.params.block_size,
         4
     )
-    pacman = PacMan(data)
-    opponent = PacMan(data, False)
-
+    pacman = PacMan(data, name)
     #  na jednym urządzeniu phone=True na drugim phone=False
     #  wtedy widzisz na obu urzadzeniach jak sie rusza to drugie
-    multi = Multiplayer(pacman, opponent, phone=False)
+    multi = Multiplayer(pacman)
 
     #  w celu ograniczenia fps
     previous_time = time.perf_counter()
@@ -101,21 +102,14 @@ def main() -> None:
             EventHandler.handle(pacman, settings)
             previous_time = current_time
             #  ruszamy pacmanem
-            pacman.update()
-            #  pobieramy stan pacmana z multiplayera
-            char = multi.get()
-            char.update()
-            #  char.initialized = true po tym
-            #  jak pobierze dane drugiego pacmana
-            #  poki co zeby nie scrashowalo
-            if char.initialized:
-                #  kąt gęby pacmana, nie ma sensu żeby był pobierany
-                #  więc biore z pacmana oryginalnego
-                #  rysujemy dwa pacmany
-                dirty_rects = (painter.paint([pacman, char]))
-            else:
-                #  rysujemy jeden pacman
-                dirty_rects = (painter.paint([pacman]))
-            #  to co narysowane wchodzi na ekran
+            #  pobieramy stan pacmanow z multiplayera
+            #  i dolaczamy naszego do listy
+            chars = multi.get() + [pacman]
+
+            #  update stanu kazdego pacmana
+            for char in chars:
+                char.update(chars)
+            #  malu malu
+            dirty_rects = (painter.paint(chars))
             display.present(dirty_rects)
     pygame.quit()

@@ -11,13 +11,16 @@ class Data:
         pitch: int,
         coords: List[List[int]],
         maze: Maze,
+        block_size: int,
         speed: int = 1
     ):
         """Initialization."""
+        self.__block_size = block_size
         self.__coords = coords
         self.__left_row_coords = [row[0] for row in self.__coords]
         self.__right_row_coords = [row[-1] for row in self.__coords]
         self.__pitch = pitch
+        self.__width = self.__pitch // 4
         self.__coords_x_y = self.__set_coords_x_y()
         self.__speed = speed
         self.__maze = maze
@@ -31,6 +34,15 @@ class Data:
             ]
             for row in self.__coords
         ]
+
+    @property
+    def diameter(self) -> int:
+        return self.__block_size
+
+    @property
+    def width(self) -> int:
+        """Width in pixels"""
+        return self.__width
 
     @property
     def coords(self) -> List[List[int]]:

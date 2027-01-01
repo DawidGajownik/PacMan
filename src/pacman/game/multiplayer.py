@@ -1,7 +1,10 @@
 import json
 import threading
 import time
+from typing import List
+
 import requests
+from requests import Response
 
 from pacman.characters.pacman import PacMan
 
@@ -11,8 +14,6 @@ class Multiplayer:
     def __init__(
         self,
         pacman: PacMan,
-        opponent: PacMan,
-        phone: bool = False,
         timeout: float = 0.05
     ) -> None:
         """Init. Opens session, sets database and, let say 'usernames'"""
@@ -20,15 +21,11 @@ class Multiplayer:
             "https://pacman-8b02a-default-rtdb"
             ".europe-west1.firebasedatabase.app/"
         )
-        self.__opponent = opponent
+        self.__opponents: List[PacMan] = []
         self.__pacman = pacman
         self.__session = requests.Session()
         self.__timeout = timeout
-        self.__sender = 'thinkpad.json'
-        self.__receiver = 'telefon.json'
-        if phone:
-            self.__receiver = 'thinkpad.json'
-            self.__sender = 'telefon.json'
+        self.__base = 'base.json'
         self.__start_threads()
 
     def __start_threads(self) -> None:
@@ -45,22 +42,43 @@ class Multiplayer:
             daemon=True
         ).start()
 
-    def get(self) -> PacMan:
+    def get(self) -> List[PacMan]:
         """getter"""
-        return self.__opponent
+        return self.__opponents
 
     def send(self) -> None:
         """Sending loop"""
         while True:
             try:
                 self.__session.put(
-                    self.__database+self.__sender,
+                    self.__database+self.__base,
                     json=self.__pacman.to_dict(),
                     timeout=5,
                 )
             except requests.RequestException as e:
                 print("Send error:", e)
-            time.sleep(self.__timeout)
+
+    def __update_opponents(self, r: Response) -> None:
+        """Iterates over received response and updating each character"""
+        if not (isinstance(r, dict)):
+            return
+        dictionary = dict(r)
+        for k in dictionary:
+            if k == self.__pacman.name:
+                break
+            for o in self.__opponents:
+                if k == o.name:
+                    o.update_online(dictionary[k])
+                    break
+            else:
+                self.__opponents.append(
+                    PacMan(
+                        name=k,
+                        data=self.__pacman.data,
+                        active=True
+                    )
+                )
+                self.__opponents[-1].update_online(dictionary[k])
 
     def listen(self) -> None:
         """Receiving loop"""
@@ -68,7 +86,7 @@ class Multiplayer:
         while True:
             try:
                 with requests.get(
-                        self.__database+self.__receiver,
+                        self.__database+self.__base,
                         headers=headers,
                         stream=True,
                         timeout=(5, None),
@@ -88,7 +106,7 @@ class Multiplayer:
                                 str(raw_line).split(":", 1)[1].strip())
                             data = message.get("data")
                             if data is not None:
-                                self.__opponent.update_online(data)
+                                self.__update_opponents(data)
             except requests.RequestException as e:
                 print("Listen error:", e)
             time.sleep(self.__timeout)

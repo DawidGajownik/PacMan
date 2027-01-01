@@ -1,15 +1,24 @@
-from typing import Tuple, Dict
+from __future__ import annotations
 
-from requests import Response
+from __future__ import annotations
+import math
+from typing import Tuple, Dict, List
 
-from pacman.characters.data import Data
+from pacman.characters import Data
 from pacman.input.direction import Direction
+
+
+def _pitagoras(x1: int, y1: int, x2: int, y2: int) -> int:
+    diff_x = abs(x1 - x2)
+    diff_y = abs(y1 - y2)
+    return int(math.sqrt(diff_x * diff_x + diff_y * diff_y))
 
 
 class PacMan:
     """Pacman object class."""
-    def __init__(self, data: Data, active: bool = True):
+    def __init__(self, data: Data, name: str, active: bool = True):
         """Init"""
+        self.__name = name
         self.__mouth_angle = 0.0
         self.__mouth_dir = 1.0
         self.__angle = 0.0
@@ -22,6 +31,7 @@ class PacMan:
         self.__position = self.__data.coords[0][0]
         self.__initialized = active
         self.__remote = not active
+        self.__diameter = self.__data.diameter
 
     def __move_mouth(self) -> None:
         """Moving mouth method"""
@@ -34,35 +44,60 @@ class PacMan:
             self.__mouth_dir = 5.0
 
     @property
+    def data(self) -> Data:
+        """Returns Pacman's game data."""
+        return self.__data
+
+    @property
+    def name(self) -> str:
+        """Returns Pacman's name."""
+        return self.__name
+
+    @property
     def remote(self) -> bool:
+        """Returns whether Pacman is controlled remotely."""
         return self.__remote
 
     @property
     def initialized(self) -> bool:
+        """Returns whether Pacman's state has been initialized."""
         return self.__initialized
 
     @property
     def mouth(self) -> float:
-        """Returns actual mouth openness angle."""
+        """Returns the current mouth openness angle."""
         return self.__mouth_angle
 
     @property
     def angle(self) -> float:
-        """Returns pacman rotation."""
+        """Returns Pacman's rotation angle."""
         return self.__angle
 
     @property
     def position(self) -> int:
-        """Returns pacman position."""
+        """Returns Pacman's position in the maze."""
         return self.__position
 
+    @property
+    def x(self) -> int:
+        """Returns Pacman's horizontal maze coordinate."""
+        return int((self.__position % self.__data.pitch) / 4)
+
+    @property
+    def y(self) -> int:
+        """Returns Pacman's vertical maze coordinate."""
+        return int((self.__position // self.__data.width) / 4)
+
     def accelerometer_on(self) -> None:
+        """Enables accelerometer control."""
         self.__accelerometer = True
 
     def accelerometer_off(self) -> None:
+        """Disables accelerometer control."""
         self.__accelerometer = False
 
     def move(self, direction: Direction) -> None:
+        """Queues the requested movement direction."""
         self.__queued_dir = direction
 
     def set_angle(self, angle: int) -> None:
@@ -70,7 +105,7 @@ class PacMan:
         self.__angle = angle
 
     def set_direction_from_angle(self) -> None:
-        """Sets direction from given angle"""
+        """Sets movement directions based on the current rotation angle."""
         self.__accelerometer = True
         if self.__angle < 45 or self.__angle > 315:
             self.__queued_dir = Direction.RIGHT
@@ -97,43 +132,85 @@ class PacMan:
             if self.__angle > 270:
                 self.__very_next_dir = Direction.RIGHT
 
-    def update_online(self, r: Response) -> None:
-        """Updated PacMan state"""
+    def update_online(self, r: List) -> None:
+        """Updates Pacman's state using data received from the server."""
         if isinstance(r, list):
-            self.__mouth_angle = r[0]
-            self.__mouth_dir = r[1]
-            self.__angle = r[2]
-            self.__current_dir = Direction(r[3])
-            self.__accelerometer = r[4]
-            self.__next_dir = Direction(r[5])
-            self.__queued_dir = Direction(r[6])
-            self.__very_next_dir = Direction(r[7])
-            self.__position = r[8]
+            self.__name = r[0]
+            self.__mouth_angle = r[1]
+            self.__mouth_dir = r[2]
+            self.__angle = r[3]
+            self.__current_dir = Direction(r[4])
+            self.__accelerometer = r[5]
+            self.__next_dir = Direction(r[6])
+            self.__queued_dir = Direction(r[7])
+            self.__very_next_dir = Direction(r[8])
+            self.__position = r[9]
             self.__initialized = True
+            self.__remote = True
 
     def to_dict(self) -> Dict:
-        """Updated PacMan state"""
+        """Serializes Pacman's state into a dictionary."""
         return {
-            0: self.__mouth_angle,
-            1: self.__mouth_dir,
-            2: self.__angle,
-            3: self.__current_dir.value,
-            4: self.__accelerometer,
-            5: self.__next_dir.value,
-            6: self.__queued_dir.value,
-            7: self.__very_next_dir.value,
-            8: self.__position,
-            9: self.__initialized
+            self.__name: {
+                0: self.__name,
+                1: self.__mouth_angle,
+                2: self.__mouth_dir,
+                3: self.__angle,
+                4: self.__current_dir.value,
+                5: self.__accelerometer,
+                6: self.__next_dir.value,
+                7: self.__queued_dir.value,
+                8: self.__very_next_dir.value,
+                9: self.__position,
+                10: self.__initialized
+            }
         }
 
-    def update(self) -> None:
+    def __desired_coords(self) -> Tuple[int, int]:
+        """
+        Calculates Pacman's predicted coordinates
+        based on its current direction.
+        """
+        x = self.x
+        y = self.y
+        if abs(self.__current_dir.value) == 1:
+            x += self.__current_dir.value * self.__data.speed
+        if abs(self.__current_dir.value) == 2:
+            y += (self.__current_dir.value // 2) * self.__data.speed
+        return x, y
+
+    def __center_dist(self, opponent: PacMan, predicted: bool) -> int:
+        """Calculates the distance between Pacman and an opponent's centers."""
+        if predicted:
+            x, y = self.__desired_coords()
+        else:
+            x = self.x
+            y = self.y
+        return _pitagoras(x, y, opponent.x, opponent.y)
+
+    def __they_will_collide(self, opponent: PacMan) -> bool:
+        """Checks whether Pacman and an opponent are predicted to collide."""
+        actual_distance = self.__center_dist(opponent, False)
+        future_distance = self.__center_dist(opponent, True)
+        if future_distance > actual_distance:
+            return False
+        return future_distance < self.__diameter
+
+    def __will_collide(self, opponents: List[PacMan]) -> bool:
+        """Checks whether Pacman is predicted to collide with any opponent."""
+        for opponent in opponents:
+            if self.__they_will_collide(opponent):
+                return True
+        return False
+
+    def update(self, opponents: List[PacMan]) -> None:
         """Updates Pacman's state."""
         if self.__can_change():
             self.__change()
         self.__move_mouth()
         self.__queue_the_move()
         self.__reverse_direction_if_opposite()
-        if self.__can_move():
+        if self.__can_move(opponents):
             self.__move()
         else:
             self.__try_second_direction()
@@ -219,8 +296,10 @@ class PacMan:
             return not self.__data.maze.can_go(self.__next_dir, x, y)
         return False
 
-    def __can_move(self) -> bool:
+    def __can_move(self, opponents: List[PacMan]) -> bool:
         """Checks whether Pacman can move in the current direction."""
+        if self.__will_collide(opponents):
+            return False
         if self.__in_the_middle_of_square():
             y, x = self.__find_maze_block()
             return not self.__data.maze.can_go(self.__current_dir, x, y)
