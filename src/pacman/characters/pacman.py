@@ -206,7 +206,6 @@ class PacMan:
         """Checks whether Pacman is predicted to collide with any opponent."""
         for opponent in opponents:
             if self.__they_will_collide(opponent, center):
-                print(self.name, opponent.name)
                 return True
         return False
 
@@ -247,9 +246,8 @@ class PacMan:
         if self.__will_collide(opponents, center=True):
             return
         coords, maze = self.__find_closest_center()
-        if not self.__data.maze.can_go(self.__current_dir, *maze):
-            return
-        self.__center(*coords)
+        if not self.__data.maze.can_go(self.__queued_dir, *maze):
+            self.__center(*coords)
 
     def update(self, opponents: List[PacMan]) -> None:
         """Updates Pacman's state."""
