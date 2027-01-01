@@ -196,7 +196,7 @@ class PacMan:
         """Checks whether Pacman and an opponent are predicted to collide."""
         actual_distance = self.__center_dist(opponent, False, center)
         future_distance = self.__center_dist(opponent, True, center)
-        if future_distance > actual_distance:
+        if future_distance >= actual_distance:
             return False
         return future_distance < self.__diameter
 
@@ -243,24 +243,51 @@ class PacMan:
         Moves Pacman towards the closest center
         if no collision is predicted.
         """
-        if self.__will_collide(opponents, center=True):
+        # if self.__will_collide(opponents, center=True):
+        #     print("will collide")
+        #     return
+        if self.__in_the_middle_of_square():
             return
         coords, maze = self.__find_closest_center()
         if not self.__data.maze.can_go(self.__queued_dir, *maze):
             self.__center(*coords)
 
+    def __move_back_if_overlap(self, opponents: List[PacMan]) -> None:
+        """
+        If two PacMans overlapping because of online latency
+        move them back
+        """
+        for o in opponents:
+            distance = _pitagoras(self.x, self.y, o.x, o.y)
+            if distance < self.__diameter:
+                if self.x == o.x:
+                    if self.y < o.y:
+                        self.__move_up()
+                        o.__move_down()
+                    else:
+                        self.__move_down()
+                        o.__move_up()
+                else:
+                    if self.x < o.x:
+                        self.__move_left()
+                        o.__move_right()
+                    else:
+                        self.__move_right()
+                        o.__move_left()
+
     def update(self, opponents: List[PacMan]) -> None:
         """Updates Pacman's state."""
+        only_opponents = [o for o in opponents if o is not self]
         if self.__can_change():
             self.__change()
         self.__move_mouth()
         self.__queue_the_move()
         self.__reverse_direction_if_opposite()
-        if self.__can_move(opponents):
+        if self.__can_move(only_opponents):
             self.__move()
-        elif not self.__in_the_middle_of_square():
-            self.__center_if_possible(opponents)
         else:
+            self.__center_if_possible(only_opponents)
+            self.__move_back_if_overlap(only_opponents)
             self.__try_second_direction()
 
     def __try_second_direction(self) -> None:
