@@ -80,7 +80,7 @@ class Multiplayer:
                 break
             for o in self.__opponents:
                 if k == o.name:
-                    o.update_online(dictionary[k], self.__latency)
+                    o.update_online(dictionary[k])
                     break
             else:
                 self.__opponents.append(
@@ -90,7 +90,7 @@ class Multiplayer:
                         active=True
                     )
                 )
-                self.__opponents[-1].update_online(dictionary[k], self.__latency)
+                self.__opponents[-1].update_online(dictionary[k])
 
     def __listen_latency(self) -> None:
         """Latencymeter"""
