@@ -135,7 +135,7 @@ class PacMan:
                 self.__very_next_dir = Direction.RIGHT
 
     def __direction_changed(self, r: List) -> bool:
-        latency = float(r[0])
+        latency = time.perf_counter() - float(r[0])
         received_position = int(r[9])
         x = int((received_position % self.__data.pitch) / 4)
         y = int((received_position // self.__data.width) / 4)
