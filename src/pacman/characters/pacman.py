@@ -257,28 +257,30 @@ class PacMan:
         If two PacMans overlapping because of online latency
         move them back
         """
+        if self.__in_the_middle_of_square():
+            return
         for o in opponents:
             distance = _pitagoras(self.x, self.y, o.x, o.y)
             if distance < self.__diameter:
                 if self.x == o.x and self.x in self.__data.x_axes:
                     if self.y < o.y:
                         self.__move_up()
-                        # self.__queued_dir = Direction.UP
-                        # o.__current_dir = Direction.DOWN
+                        #self.__queued_dir = Direction.UP
+                        #self.__current_dir = Direction.DOWN
                     else:
                         self.__move_down()
-                        # self.__queued_dir = Direction.DOWN
-                        # o.__current_dir = Direction.UP
+                        #self.__queued_dir = Direction.DOWN
+                        #self.__current_dir = Direction.UP
 
-                elif self.y in self.__data.y_axes:
+                elif self.y == o.y and self.y in self.__data.y_axes:
                     if self.x < o.x:
                         self.__move_left()
-                        # self.__queued_dir = Direction.LEFT
-                        # o.__current_dir = Direction.RIGHT
+                        #self.__queued_dir = Direction.LEFT
+                        #self.__current_dir = Direction.RIGHT
                     else:
                         self.__move_right()
-                        # self.__queued_dir = Direction.RIGHT
-                        # o.__current_dir = Direction.LEFT
+                        #self.__queued_dir = Direction.RIGHT
+                        #self.__current_dir = Direction.LEFT
 
     def update(self, opponents: List[PacMan]) -> None:
         """Updates Pacman's state."""
