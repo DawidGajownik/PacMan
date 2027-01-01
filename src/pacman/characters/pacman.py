@@ -262,18 +262,19 @@ class PacMan:
             if distance < self.__diameter:
                 if self.x == o.x:
                     if self.y < o.y:
-                        self.__move_up()
-                        o.__move_down()
+                        self.__current_dir = Direction.UP
+                        #o.__current_dir = Direction.DOWN
                     else:
-                        self.__move_down()
-                        o.__move_up()
+                        self.__current_dir = Direction.DOWN
+                        #o.__current_dir = Direction.UP
+
                 else:
                     if self.x < o.x:
-                        self.__move_left()
-                        o.__move_right()
+                        self.__current_dir = Direction.LEFT
+                        #o.__current_dir = Direction.RIGHT
                     else:
-                        self.__move_right()
-                        o.__move_left()
+                        self.__current_dir = Direction.RIGHT
+                        #o.__current_dir = Direction.LEFT
 
     def update(self, opponents: List[PacMan]) -> None:
         """Updates Pacman's state."""
