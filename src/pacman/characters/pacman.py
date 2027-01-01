@@ -145,7 +145,7 @@ class PacMan:
         return max_distance > latency_distance
 
     def update_online(self, r: List) -> None:
-        if not self.__direction_changed(r) or not self.__initialized:
+        if not self.__direction_changed(r) and self.__remote:
             return
         """Updates Pacman's state using data received from the server."""
         if isinstance(r, list):
