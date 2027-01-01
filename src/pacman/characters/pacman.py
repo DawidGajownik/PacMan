@@ -142,10 +142,10 @@ class PacMan:
         max_distance = math.ceil(latency / (1/60))
         latency_distance = _pitagoras(self.x, self.y, x, y)
         print(max_distance, latency_distance)
-        return max_distance > latency_distance
+        return max_distance <= latency_distance
 
     def update_online(self, r: List) -> None:
-        if not self.__direction_changed(r) and self.__remote:
+        if not self.__direction_changed(r) and not self.__remote:
             return
         """Updates Pacman's state using data received from the server."""
         if isinstance(r, list):
