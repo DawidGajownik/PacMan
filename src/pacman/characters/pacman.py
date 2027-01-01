@@ -262,19 +262,23 @@ class PacMan:
             if distance < self.__diameter:
                 if self.x == o.x:
                     if self.y < o.y:
-                        self.__current_dir = Direction.UP
-                        #o.__current_dir = Direction.DOWN
+                        self.__move_up()
+                        # self.__queued_dir = Direction.UP
+                        # o.__current_dir = Direction.DOWN
                     else:
-                        self.__current_dir = Direction.DOWN
-                        #o.__current_dir = Direction.UP
+                        self.__move_down()
+                        # self.__queued_dir = Direction.DOWN
+                        # o.__current_dir = Direction.UP
 
                 else:
                     if self.x < o.x:
-                        self.__current_dir = Direction.LEFT
-                        #o.__current_dir = Direction.RIGHT
+                        self.__move_left()
+                        # self.__queued_dir = Direction.LEFT
+                        # o.__current_dir = Direction.RIGHT
                     else:
-                        self.__current_dir = Direction.RIGHT
-                        #o.__current_dir = Direction.LEFT
+                        self.__move_right()
+                        # self.__queued_dir = Direction.RIGHT
+                        # o.__current_dir = Direction.LEFT
 
     def update(self, opponents: List[PacMan]) -> None:
         """Updates Pacman's state."""
@@ -288,7 +292,7 @@ class PacMan:
             self.__move()
         else:
             self.__center_if_possible(only_opponents)
-            self.__move_back_if_overlap(only_opponents)
+            # self.__move_back_if_overlap(only_opponents)
             self.__try_second_direction()
 
     def __try_second_direction(self) -> None:
