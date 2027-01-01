@@ -210,18 +210,20 @@ class PacMan:
                 return True
         return False
 
-    def __find_closest_center(self) -> Tuple[int, int]:
+    def __find_closest_center(self) -> Tuple[Tuple[int, int], Tuple[int, int]]:
         """Finds the coordinates of the closest maze center."""
         closest = inf
         center = (0, 0)
-        for row in self.__data.coords_x_y:
-            for col in row:
+        coords = (0, 0)
+        for i, row in enumerate(self.__data.coords_x_y):
+            for j, col in enumerate(row):
                 x, y = col[1], col[0]
                 distance = _pitagoras(self.x, self.y, x, y)
                 if distance < closest:
                     closest = distance
                     center = (x, y)
-        return center
+                    coords = (j, i)
+        return center, coords
 
     def __center(self, x: int, y: int) -> None:
         """Sets the movement direction towards the given center."""
@@ -242,9 +244,12 @@ class PacMan:
         Moves Pacman towards the closest center
         if no collision is predicted.
         """
-        if not self.__will_collide(opponents, center=True):
-            x, y = self.__find_closest_center()
-            self.__center(x, y)
+        if self.__will_collide(opponents, center=True):
+            return
+        coords, maze = self.__find_closest_center()
+        if not self.__data.maze.can_go(self.__current_dir, *maze):
+            return
+        self.__center(*coords)
 
     def update(self, opponents: List[PacMan]) -> None:
         """Updates Pacman's state."""
